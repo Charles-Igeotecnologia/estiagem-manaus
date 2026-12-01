@@ -1216,6 +1216,20 @@
         .sem-qtd .card .alu { font-size: 0.68rem; color: #cbd5e1; }
         .sem-barra { display: flex; height: 8px; border-radius: 999px; overflow: hidden; margin-top: 10px; background: rgba(255,255,255,0.06); }
         .sem-barra span { display: block; height: 100%; }
+        .sem-hist-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+        .sem-hist-tabs button { flex: 1; background: rgba(255,255,255,0.04); color: #e2e8f0; border: 1px solid var(--border-color); border-radius: 8px; padding: 5px 8px; font-size: 0.7rem; font-weight: 700; cursor: pointer; }
+        .sem-hist-tabs button.ativo { background: rgba(6,182,212,0.15); border-color: var(--accent-cyan); color: var(--accent-cyan); }
+        .sem-hist-resumo { font-size: 0.7rem; color: #e2e8f0; line-height: 1.45; background: rgba(255,255,255,0.04); border-left: 3px solid var(--accent-cyan); border-radius: 6px; padding: 7px 9px; margin-bottom: 8px; }
+        .sem-hist-lista { list-style: none; margin: 0; padding: 0 4px 0 7px; max-height: 300px; overflow-y: auto; }
+        .sem-hist-lista li { position: relative; display: grid; grid-template-columns: 46px 1fr auto; gap: 8px; align-items: start; padding: 6px 0 6px 14px; border-left: 2px solid rgba(255,255,255,0.12); font-size: 0.68rem; color: #cbd5e1; line-height: 1.4; }
+        .sem-hist-lista li::before { content: ''; position: absolute; left: -6px; top: 10px; width: 10px; height: 10px; border-radius: 50%; background: #64748b; border: 2px solid #0f172a; }
+        .sem-hist-lista li.fecha::before { background: #ef4444; }
+        .sem-hist-lista li.fecha { color: #fff; font-weight: 600; }
+        .sem-hist-lista li.decisao::before { background: #06b6d4; }
+        .sem-hist-lista li.decisao { color: #fff; font-weight: 600; }
+        .sem-hist-lista li.depois { opacity: .7; }
+        .sem-hist-lista .dt { font-family: 'Outfit', sans-serif; font-weight: 700; color: #94a3b8; }
+        .sem-hist-lista .ct { font-family: 'Outfit', sans-serif; font-weight: 700; color: #fff; white-space: nowrap; }
         .sem-nota { font-size: 0.64rem; color: var(--text-secondary); line-height: 1.45; }
         .sem-nota a { color: var(--accent-cyan); }
         .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: #0f172a; color: #e2e8f0; border: 1px solid rgba(255,255,255,0.1); }
@@ -1443,6 +1457,41 @@
                         </div>
                         <div class="sem-barra" title="Proporção de escolas por risco"><span id="semBarAlto" style="background:#ef4444;"></span><span id="semBarMedio" style="background:#facc15;"></span></div>
                         <div class="sem-nota" style="margin-top:6px;" id="semPct"></div>
+                    </div>
+                    <div class="sem-box" id="semHistorico">
+                        <h4>Notas históricas · o que antecedeu o fechamento das escolas</h4>
+                        <div class="sem-hist-tabs">
+                            <button class="ativo" data-ano="2023">2023</button>
+                            <button data-ano="2024">2024</button>
+                        </div>
+                        <div data-hist="2023">
+                            <div class="sem-hist-resumo"><b>Fechamento reativo.</b> A Semed antecipou o fim das aulas nas escolas do Rio Negro de 17/10 para <b>04/10/2023</b>, com o rio a <b>15,14 m</b>. As escolas do Rio Amazonas passaram para aulas remotas, com reavaliação a cada 15 dias.</div>
+                            <ul class="sem-hist-lista">
+                                <li><span class="dt">fim set</span><span>Rio Negro fica abaixo de 16 m pela primeira vez no ano</span><span class="ct">&lt; 16 m</span></li>
+                                <li><span class="dt">28/09</span><span>Prefeitura decreta situação de emergência (90 dias). Percurso escolar passa de 15 para 40 min</span><span class="ct">16,11 m</span></li>
+                                <li><span class="dt">30/09</span><span>Descida contínua da vazante</span><span class="ct">15,66 m</span></li>
+                                <li class="decisao"><span class="dt">03/10</span><span>Nota da Semed anuncia a antecipação do fim do ano letivo · início do levantamento de campo SEMED</span><span class="ct">15,14 m</span></li>
+                                <li class="fecha"><span class="dt">04/10</span><span>Último dia de aula nas escolas ribeirinhas do Rio Negro</span><span class="ct">≈ 15 m</span></li>
+                                <li class="depois"><span class="dt">16/10</span><span>Menor nível em 121 anos até então</span><span class="ct">13,59 m</span></li>
+                                <li class="depois"><span class="dt">26/10</span><span>Mínima de 2023</span><span class="ct">12,70 m</span></li>
+                            </ul>
+                        </div>
+                        <div data-hist="2024" hidden>
+                            <div class="sem-hist-resumo"><b>Fechamento planejado.</b> Em <b>22/08/2024</b>, com o rio perto de <b>22 m</b>, a Prefeitura encurtou os calendários: Rio Negro até <b>30/09</b> (29 escolas) e Rio Amazonas de dezembro para <b>18/10</b> (16 escolas), com aprovação do CME.</div>
+                            <ul class="sem-hist-lista">
+                                <li><span class="dt">29/07</span><span>ANA declara situação crítica nos rios do Amazonas</span><span class="ct">—</span></li>
+                                <li><span class="dt">19/08</span><span>Defesa Civil classifica a vazante em Manaus como crítica</span><span class="ct">22,76 m</span></li>
+                                <li class="decisao"><span class="dt">22/08</span><span>Prefeito antecipa o fim dos calendários e envia alimentos e água às escolas</span><span class="ct">≈ 22 m</span></li>
+                                <li><span class="dt">30/08</span><span>Rio desce ~24 cm/dia, 2,60 m abaixo do normal (SGB)</span><span class="ct">20,27 m</span></li>
+                                <li><span class="dt">11/09</span><span>Decreto de situação de emergência (180 dias)</span><span class="ct">—</span></li>
+                                <li><span class="dt">12/09</span><span>Rio abaixo da média histórica</span><span class="ct">16,97 m</span></li>
+                                <li><span class="dt">16/09</span><span>Início da Operação Estiagem nas comunidades</span><span class="ct">15,99 m</span></li>
+                                <li class="fecha"><span class="dt">30/09</span><span>Fim das aulas nas 29 escolas do Rio Negro</span><span class="ct">≈ 13,3 m</span></li>
+                                <li class="depois"><span class="dt">04/10</span><span>Menor nível em 122 anos de medição</span><span class="ct">12,66 m</span></li>
+                                <li class="fecha"><span class="dt">18/10</span><span>Fim das aulas nas 16 escolas do Rio Amazonas</span><span class="ct">≈ 12,2 m</span></li>
+                            </ul>
+                        </div>
+                        <p class="sem-nota" style="margin-top:8px;">Cotas do Porto de Manaus/SGB; “≈” indica valor estimado a partir de leituras próximas. Fontes: notas da Prefeitura/Semed, boletins SGB e ANA, Agência Brasil.</p>
                     </div>
                     <p class="sem-nota">Limiares propostos pelo Setor de Geoprocessamento (SEMED/DGTI) a partir do levantamento de campo de outubro de 2023, em validação pela gestão. A régua de Manaus é uma aproximação para os afluentes. <a href="sobre-dados.html">Como funciona</a> · <a href="mapa.html">Abrir o Web GIS completo</a></p>
                 </aside>
@@ -3549,6 +3598,12 @@
         // Escolas ribeirinhas por risco + poços + nível de alerta pela cota (cota.json)
         // ==========================================================================================
         let mapaSemaforo = null, camadasSemaforo = {}, escolasSemaforo = [], pocosSemaforo = {};
+
+        // Notas históricas: alternância 2023/2024
+        document.querySelectorAll('#semHistorico .sem-hist-tabs button').forEach(b => b.addEventListener('click', () => {
+            document.querySelectorAll('#semHistorico .sem-hist-tabs button').forEach(x => x.classList.toggle('ativo', x === b));
+            document.querySelectorAll('#semHistorico [data-hist]').forEach(d => { d.hidden = d.dataset.hist !== b.dataset.ano; });
+        }));
         async function initMapaSemaforo() {
             const el = document.getElementById('mapaSemaforo');
             if (!el || typeof L === 'undefined') return;
