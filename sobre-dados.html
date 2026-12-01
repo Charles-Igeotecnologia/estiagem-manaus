@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sobre os dados e algoritmos — Portal de Monitoramento Climático</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg: #0b1120; --card: #111a2e; --border: rgba(148,163,184,0.18); --text: #e2e8f0; --muted: #94a3b8; --cyan: #06b6d4; --red: #ef4444; --yellow: #facc15; --orange: #fb923c; --green: #22c55e; }
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+        header { border-bottom: 1px solid var(--border); padding: 18px 24px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+        header .brand { font-family: 'Outfit', sans-serif; font-weight: 700; letter-spacing: .3px; }
+        header .brand small { display: block; font-family: 'Inter', sans-serif; font-weight: 400; color: var(--muted); font-size: .72rem; }
+        nav a { color: var(--text); text-decoration: none; margin-left: 18px; font-size: .88rem; }
+        nav a:hover, nav a.ativo { color: var(--cyan); }
+        main { max-width: 980px; margin: 0 auto; padding: 32px 24px 64px; }
+        h1 { font-family: 'Outfit', sans-serif; font-size: 1.9rem; margin: 0 0 6px; }
+        .lead { color: var(--muted); font-size: 1.02rem; margin: 0 0 28px; }
+        h2 { font-family: 'Outfit', sans-serif; font-size: 1.2rem; margin: 36px 0 12px; color: #fff; }
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin: 12px 0; }
+        table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+        th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+        th { color: var(--muted); font-weight: 600; font-size: .74rem; text-transform: uppercase; letter-spacing: .5px; }
+        .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .74rem; font-weight: 600; }
+        .t-red { background: rgba(239,68,68,.15); color: var(--red); } .t-yellow { background: rgba(250,204,21,.15); color: var(--yellow); }
+        .t-orange { background: rgba(251,146,60,.15); color: var(--orange); } .t-green { background: rgba(34,197,94,.15); color: var(--green); }
+        .callout { border-left: 3px solid var(--cyan); background: rgba(6,182,212,.07); padding: 12px 16px; border-radius: 8px; margin: 14px 0; }
+        a { color: var(--cyan); }
+        .downloads a { display: inline-block; margin: 4px 8px 4px 0; padding: 7px 12px; border: 1px solid var(--border); border-radius: 8px; text-decoration: none; font-size: .84rem; color: var(--text); }
+        .downloads a:hover { border-color: var(--cyan); color: var(--cyan); }
+        footer { color: var(--muted); font-size: .78rem; border-top: 1px solid var(--border); padding: 18px 24px; text-align: center; }
+    </style>
+</head>
+<body>
+<header>
+    <div class="brand">Portal de Monitoramento Climático — Manaus<small>SEMED · DGTI · Setor de Geoprocessamento</small></div>
+    <nav>
+        <a href="index.html">Painel Climático</a>
+        <a href="mapa.html">Web GIS</a>
+        <a href="pocos/index.html">Poços</a>
+        <a href="sobre-dados.html" class="ativo">Sobre os dados</a>
+    </nav>
+</header>
+
+<main>
+    <h1>Sobre os dados e algoritmos</h1>
+    <p class="lead">O que este portal publica, de onde vêm os dados, o que é calculado automaticamente e quem decide. Página mantida em linha com o Referencial do MEC para uso responsável de IA e dados na Educação (2026).</p>
+
+    <div class="callout"><b>Regra geral:</b> o portal <b>propõe</b> classificações e níveis; quem <b>decide</b> é a equipe técnica da SEMED (Divisão Distrital Rural e Setor de Geoprocessamento). Nenhuma classificação automática orienta decisões antes de ser validada por técnico.</div>
+
+    <h2>1. O que é publicado</h2>
+    <div class="card">
+        <table>
+            <thead><tr><th>Dado</th><th>Conteúdo</th><th>Fonte</th><th>Atualização</th></tr></thead>
+            <tbody>
+                <tr><td>Escolas rurais</td><td>Localização, modalidade, número de alunos por escola, tipo (ribeirinha ou rodoviária)</td><td>SEMED</td><td>Quando o cadastro muda</td></tr>
+                <tr><td>Risco de estiagem</td><td>Calha, corpo hídrico e nível de risco de cada escola ribeirinha</td><td>Setor de Geoprocessamento (endereço + confirmação de campo)</td><td>Quando há confirmação de campo</td></tr>
+                <tr><td>Poços</td><td>Poços por escola, profundidade, bomba, reservatório e observação de campo</td><td>Divisão Distrital Rural</td><td>Quando a planilha de campo é atualizada</td></tr>
+                <tr><td>Fotos 360°</td><td>Panorâmicas aéreas e terrestres das escolas (campanha de outubro de 2023)</td><td>Equipe de aerofotogrametria SEMED</td><td>A cada campanha</td></tr>
+                <tr><td>Cota do Rio Negro</td><td>Nível diário na régua de Manaus e séries de 2023, 2024 e 2026</td><td>Porto de Manaus · SGB/CPRM</td><td>Manual (arquivo <code>cota.json</code>)</td></tr>
+                <tr><td>Clima</td><td>Temperatura, umidade, chuva e evapotranspiração</td><td>Open-Meteo (ERA5/ECMWF)</td><td>A cada acesso</td></tr>
+            </tbody>
+        </table>
+        <p style="color:var(--muted);font-size:.84rem;margin:10px 0 0;"><b>Nenhum dado individual de estudante é publicado.</b> O portal mostra apenas totais por escola. Antes de publicar fotos, a equipe verifica se não há crianças identificáveis.</p>
+    </div>
+
+    <h2>2. O que é calculado automaticamente</h2>
+    <div class="card">
+        <h3 style="margin:0 0 8px;font-size:1rem;">Cenário dos poços</h3>
+        <p style="margin:0 0 10px;">Proposto a partir do total de poços e de palavras-chave na observação de campo. A regra é a mesma em todo o portal (<code>js/classificacao_pocos.js</code>) e cada escola mostra qual regra disparou.</p>
+        <table>
+            <thead><tr><th>Cenário</th><th>Quando é proposto</th></tr></thead>
+            <tbody>
+                <tr><td><span class="tag t-red">Crítico</span></td><td>Nenhum poço registrado, ou observação com “condenado” ou “desativado”</td></tr>
+                <tr><td><span class="tag t-yellow">Atenção</span></td><td>Observação com “assoreando”, “risco de perder”, “barranco”, “aguardando”, “precisa de” ou “cacimba”</td></tr>
+                <tr><td><span class="tag t-green">Normal</span></td><td>Nenhum dos sinais acima</td></tr>
+            </tbody>
+        </table>
+        <p style="margin:10px 0 0;font-size:.86rem;color:var(--muted);">Limitação: a regra lê texto livre e pode errar (por exemplo, uma observação antiga que já foi resolvida). Por isso cada cenário aparece como <b>“proposto”</b> até ser validado.</p>
+    </div>
+    <div class="card">
+        <h3 style="margin:0 0 8px;font-size:1rem;">Risco de estiagem das escolas ribeirinhas</h3>
+        <table>
+            <thead><tr><th>Risco</th><th>Critério</th></tr></thead>
+            <tbody>
+                <tr><td><span class="tag t-red">Alto</span></td><td>Escola em afluente, igarapé, lago ou paraná — corpos d’água que perdem navegação primeiro na vazante</td></tr>
+                <tr><td><span class="tag t-yellow">Médio</span></td><td>Escola na calha principal do Rio Negro ou do Rio Amazonas</td></tr>
+            </tbody>
+        </table>
+        <p style="margin:10px 0 0;font-size:.86rem;color:var(--muted);">A classificação parte do endereço da escola e foi conferida com a calha informada pela Divisão Distrital Rural. As escolas confirmadas em campo aparecem como <b>validadas</b>, com nome do técnico e data.</p>
+    </div>
+    <div class="card">
+        <h3 style="margin:0 0 8px;font-size:1rem;">Níveis de alerta da cota (em validação)</h3>
+        <table>
+            <thead><tr><th>Nível</th><th>Cota no Porto de Manaus</th><th>Referência</th></tr></thead>
+            <tbody>
+                <tr><td><span class="tag t-yellow">Atenção</span></td><td>≤ 18,3 m, ou descida média ≥ 20 cm/dia em 7 dias</td><td>Referência de estiagem da ANA (18,34 m)</td></tr>
+                <tr><td><span class="tag t-orange">Alerta</span></td><td>≤ 16,0 m</td><td>TAC da Ponta Negra (16 m) e alerta de seca do SGB (15,80 m)</td></tr>
+                <tr><td><span class="tag t-red">Emergência</span></td><td>≤ 15,0 m</td><td>Condição observada em campo pela SEMED em 03/10/2023 (15,14 m)</td></tr>
+            </tbody>
+        </table>
+        <p style="margin:10px 0 0;font-size:.86rem;color:var(--muted);">Os limiares estão em validação pela gestão e, por isso, o nível ainda não é exibido no mapa. A régua de Manaus é uma aproximação: não mede a profundidade de cada afluente. Para baixar de nível, a cota precisa subir com folga de 0,5 m acima do limiar.</p>
+    </div>
+
+    <h2>3. Como a validação funciona</h2>
+    <div class="card">
+        <ol style="margin:0;padding-left:20px;">
+            <li>O portal propõe o cenário ou o nível e mostra a regra usada.</li>
+            <li>O técnico confere em campo ou com a Divisão Distrital Rural.</li>
+            <li>A confirmação é registrada com <b>nome, data e justificativa</b> (para os poços, no arquivo <code>pocos/validacao_pocos.csv</code>).</li>
+            <li>Só então a informação passa a orientar decisões de logística, abastecimento e calendário escolar.</li>
+        </ol>
+    </div>
+
+    <h2>4. Baixar os dados</h2>
+    <div class="card downloads">
+        <a href="escolas_risco_estiagem.geojson" download>Escolas e risco de estiagem (GeoJSON)</a>
+        <a href="escolas_rurais.geojson" download>Escolas rurais (GeoJSON)</a>
+        <a href="data.geojson" download>Fotos 360° (GeoJSON)</a>
+        <a href="pocos/TABELA%20POCOS%202026.csv" download>Poços (CSV)</a>
+        <a href="pocos/validacao_pocos.csv" download>Validações dos poços (CSV)</a>
+        <a href="cota.json" download>Cota do Rio Negro e limiares (JSON)</a>
+        <p style="color:var(--muted);font-size:.8rem;margin:10px 0 0;">Sistema de referência: WGS 84 (EPSG:4326), coordenadas em graus decimais. CSV separado por ponto e vírgula, decimais com vírgula.</p>
+    </div>
+
+    <h2>5. Correções e contestação</h2>
+    <div class="card">
+        <p style="margin:0;">Encontrou uma informação errada ou quer pedir a retirada de um dado ou imagem? Procure o <b>Setor de Geoprocessamento da SEMED (DGTI)</b>. Toda correção é registrada e publicada na próxima atualização.</p>
+    </div>
+</main>
+
+<footer>Prefeitura de Manaus · Secretaria Municipal de Educação · DGTI — Setor de Geoprocessamento</footer>
+</body>
+</html>

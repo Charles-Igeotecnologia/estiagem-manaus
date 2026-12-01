@@ -58,7 +58,7 @@ python servidor.py
 ```
 
 Acesse no navegador:
-👉 **[http://localhost:8000/index.html](http://localhost:8000/index.html)**
+👉 **[http://localhost:8001/index.html](http://localhost:8001/index.html)** (o `servidor.py` usa a porta 8001; a 8000 fica para o editor do cadastro em `05 EDIÇÃO DO CADASTRO`)
 
 ---
 
@@ -160,3 +160,26 @@ Subpasta `pocos/` — Web Map + Dashboard de cenários de estiagem para os poço
 Este módulo consome `escolas_rurais.geojson` apenas em leitura (cruzamento pelo nome da escola, para trazer nº de alunos atendidos) — nenhum arquivo do sistema principal (`index.html`, `mapa.html`, `equipe.html`) foi alterado para viabilizá-lo.
 
 **Atenção ao publicar:** a planilha `pocos/TABELA POCOS 2026.csv` é uma cópia da planilha de trabalho em `03 TABELA DOS POCOS/` (fora deste repositório). Sempre sincronizar manualmente antes de cada commit — ver detalhes em `pocos/README.md`.
+
+
+## 🧭 Evolução para uso educacional (atualizado em 2026-12-01)
+
+Implementado a partir do *Plano de Evolução do Portal* (alinhado ao Referencial do MEC para uso responsável de IA na Educação, 2026).
+
+| Arquivo | O que é | Como manter |
+|---|---|---|
+| `cota.json` | **Fonte única da cota do Rio Negro** para `index.html` e `mapa.html` (cota atual, séries mensais, leituras recentes, limiares de alerta, marco de campo de out/2023) | Atualizar **só este arquivo**: `atual` e uma nova linha em `historico_recente.leituras`. Os arrays `riverData*` no código ficam apenas como reserva |
+| `escolas_risco_estiagem.geojson` | Escolas rurais + calha, corpo hídrico, tipo, **risco de estiagem** (Alto = afluente/igarapé/lago/paraná; Médio = calha principal) e status de validação | Editar no QGIS/ArcGIS. Ao confirmar uma escola em campo: `status_validacao = validado`, `validado_por`, `data_validacao` |
+| `js/classificacao_pocos.js` | **Regra única** do cenário dos poços (usada pelo mapa e pela página de poços) | Alterar a regra só aqui |
+| `pocos/validacao_pocos.csv` | Validação técnica do cenário dos poços (`ESCOLA;CENARIO_VALIDADO;VALIDADO_POR;DATA_VALIDACAO;JUSTIFICATIVA`) | `ESCOLA` igual à coluna `ESCOLA (COORDENADA)` da tabela de poços. Enquanto não houver linha, o cenário aparece como "proposto" |
+| `sobre-dados.html` | Transparência: dados publicados, regras automáticas, validação, limitações e downloads | Atualizar quando mudar uma regra ou fonte |
+
+**No `mapa.html`:** escolas ribeirinhas coloridas por risco (vermelho = alto, amarelo = médio), contorno branco para **prioridade** (risco alto + poço crítico/atenção), filtros por risco e por calha, indicadores, popup com risco, poço (regra + status) e links para as fotos 360° da escola. As escolas rurais agora aparecem já ao abrir o mapa (antes só após mexer num filtro).
+
+**Níveis de alerta:** propostos em `cota.json` (Atenção 18,3 m · Alerta 16,0 m · Emergência 15,0 m · descida ≥ 20 cm/dia). Enquanto `limiares.alerta_publicado = false`, o mapa mostra "Limiares em validação". Depois da aprovação da gestão, mudar para `true`.
+
+**Série de 2026 revisada em 2026-12-01** com boletins do SGB, da ANA e leituras do Porto (data e fonte de cada mês em `series_mensais.referencias_2026`). Maio, julho e agosto são estimados por interpolação entre leituras oficiais. O valor antigo de outubro (16,23 m) estava errado: a ANA registrou 17,44 m em 15/10/2026.
+
+**Chuva do ano corrente:** os dias ainda não disponíveis no ERA5 (alguns dias de atraso) são ignorados, e o mês em curso aparece com * e a data até onde vai o acumulado.
+
+**Backup:** as versões anteriores de `index.html`, `mapa.html`, `pocos/index.html` e `README.md` estão em `08 Projeto 360/_backup_2026-12-01/` (fora do repositório).

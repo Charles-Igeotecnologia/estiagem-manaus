@@ -1214,6 +1214,7 @@
             <a href="pocos/index.html" class="nav-link">Monitoramento de Poços</a>
             <a href="equipe.html" class="nav-link">Corpo Técnico</a>
             <a href="https://geoprocessamento.org/semed-estiagem-2023" target="_blank" class="nav-link">Vídeos Históricos</a>
+            <a href="sobre-dados.html" class="nav-link">Dados</a>
         </nav>
     </header>
 
@@ -1386,8 +1387,8 @@
                                     <span class="summary-card-title">Cota Atual (2026)</span>
                                     <span class="summary-badge cyan">Porto de Manaus</span>
                                 </div>
-                                <div class="summary-stat-row"><span>Nível do Rio Negro</span><b>16.41 m</b></div>
-                                <div class="summary-stat-row" style="margin-top: 6px;"><span>Status (17/11/2026)</span><b style="color: var(--accent-cyan); font-weight: 600;">Estabilização / Retorno</b></div>
+                                <div class="summary-stat-row"><span>Nível do Rio Negro</span><b id="cotaAtualValor">16.41 m</b></div>
+                                <div class="summary-stat-row" style="margin-top: 6px;"><span id="cotaAtualData">Status (17/11/2026)</span><b id="cotaAtualTendencia" style="color: var(--accent-cyan); font-weight: 600;">Estabilização / Retorno</b></div>
                             </div>
                         </div>
                     </div>
@@ -1847,7 +1848,7 @@
         // Dados oficiais de cota de 2024 (representando o dia 15 de cada mês)
         const riverData2024 = [20.06, 21.68, 22.72, 23.87, 25.84, 26.83, 26.29, 23.60, 16.23, 12.11, 13.15, 15.22];
         // Dados de 2026 consolidados de Jan a Out (Out: 16.23m em 15/10) e Nov atualizado para 16.41m (17/11/2026 Porto de Manaus)
-        const riverData2026 = [22.80, 24.30, 25.90, 26.90, 27.52, 28.50, 27.60, 25.19, 21.44, 16.23, 16.41, null];
+        const riverData2026 = [22.01, 24.12, 24.82, 26.40, 27.29, 28.42, 27.96, 26.16, 21.62, 17.44, 16.41, null]; // reserva; a fonte oficial é cota.json
 
         // Distribuição de chuvas mensais em Manaus (Acumulado mensal em mm consolidado via Open-Meteo)
         const rainData2023 = [236.3, 269.0, 218.8, 163.0, 197.6, 71.6, 29.9, 15.3, 26.4, 38.9, 52.2, 157.2];
@@ -2768,14 +2769,15 @@
                     .then(dataCurrent => {
                         const monthlyCurrent = new Array(12).fill(null);
                         
+                        let ultimoDiaComDado = null;
                         dataCurrent.daily.time.forEach((dateStr, idx) => {
+                            const v = dataCurrent.daily.precipitation_sum[idx];
+                            if (v === null || v === undefined) return; // o arquivo do ERA5 chega com alguns dias de atraso
                             const date = new Date(dateStr + 'T00:00:00');
                             const month = date.getMonth();
-                            
-                            if (monthlyCurrent[month] === null) {
-                                monthlyCurrent[month] = 0;
-                            }
-                            monthlyCurrent[month] += (dataCurrent.daily.precipitation_sum[idx] || 0);
+                            if (monthlyCurrent[month] === null) monthlyCurrent[month] = 0;
+                            monthlyCurrent[month] += v;
+                            ultimoDiaComDado = date;
                         });
                         
                         // Atualiza a série do ano atual no gráfico 1 (datasets[1]) e no gráfico 2 (datasets[1])
@@ -2790,6 +2792,20 @@
                         
                         climateChart.data.datasets[1].data = rainData2026;
                         climateChart2024.data.datasets[1].data = rainData2026;
+
+                        // Mês em curso: acumulado parcial (marca o rótulo com * e informa até que dia)
+                        if (ultimoDiaComDado) {
+                            const m = ultimoDiaComDado.getMonth();
+                            const fimDoMes = new Date(ultimoDiaComDado.getFullYear(), m + 1, 0).getDate();
+                            if (ultimoDiaComDado.getDate() < fimDoMes) {
+                                const rot = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+                                const marca = `${rot[m]}*`;
+                                [climateChart, climateChart2024].forEach(ch => {
+                                    ch.data.labels = rot.map((r, i) => (i === m ? marca : r));
+                                    ch.data.datasets[1].label = `Ano Atual (${currentYear}) · *parcial até ${String(ultimoDiaComDado.getDate()).padStart(2, '0')}/${String(m + 1).padStart(2, '0')}`;
+                                });
+                            }
+                        }
                         
                         climateChart.update();
                         climateChart2024.update();
@@ -3359,11 +3375,63 @@
             }
         }
 
-        window.addEventListener('load', () => {
+
+        // ==========================================================================================
+        // FONTE ÚNICA DA COTA (E1): cota.json alimenta index.html e mapa.html.
+        // Os arrays riverData* acima ficam apenas como reserva, caso cota.json não carregue.
+        // ==========================================================================================
+        let COTA_CONFIG = null;
+        function fmtDataBR(iso) {
+            const [a, m, d] = (iso || '').split('-');
+            return d ? `${d}/${m}/${a}` : iso;
+        }
+        async function carregarCota() {
+            try {
+                const resp = await fetch('cota.json?v=' + Date.now());
+                if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                COTA_CONFIG = await resp.json();
+                const s = COTA_CONFIG.series_mensais || {};
+                const aplicar = (alvo, novo) => { if (Array.isArray(novo)) alvo.splice(0, alvo.length, ...novo); };
+                aplicar(riverData2023, s['2023']);
+                aplicar(riverData2024, s['2024']);
+                aplicar(riverData2026, s['2026']);
+                const a = COTA_CONFIG.atual || {};
+                const el = id => document.getElementById(id);
+                if (el('cotaAtualValor') && a.cota_m != null) el('cotaAtualValor').textContent = a.cota_m.toFixed(2) + ' m';
+                if (el('cotaAtualData') && a.data) el('cotaAtualData').textContent = 'Status (' + fmtDataBR(a.data) + ')';
+                if (el('cotaAtualTendencia') && a.tendencia) el('cotaAtualTendencia').textContent = a.tendencia;
+            } catch (e) {
+                console.warn('cota.json indisponível, usando valores de reserva do código.', e);
+            }
+        }
+        // E7: acrescenta 2026, as linhas de referência e o marco de campo ao comparativo 2023 x 2024
+        function acrescentarReferenciasComparativo() {
+            if (typeof riverDroughtComparisonChart === 'undefined' || !riverDroughtComparisonChart) return;
+            const ds = riverDroughtComparisonChart.data.datasets;
+            const n = 12;
+            ds.push({ label: 'Ano atual (2026)', data: riverData2026, borderColor: '#06b6d4', borderWidth: 2.5, backgroundColor: 'transparent', fill: false, tension: 0.3, pointRadius: 3 });
+            const L = COTA_CONFIG && COTA_CONFIG.limiares;
+            const linha = (v, cor, nome) => ({ label: `${nome} ${v.toFixed(1).replace('.', ',')} m (proposto)`, data: Array(n).fill(v), borderColor: cor, borderWidth: 1.5, borderDash: [6, 4], pointRadius: 0, fill: false, tension: 0 });
+            const linhas = L ? [linha(L.atencao_m, '#facc15', 'Atenção'), linha(L.alerta_m, '#fb923c', 'Alerta'), linha(L.emergencia_m, '#ef4444', 'Emergência')] : [];
+            ds.push(...linhas);
+            // As mesmas referências nos gráficos "2023 x atual" e "2024 x atual"
+            [typeof riverLevelChart !== 'undefined' ? riverLevelChart : null, typeof riverLevelChart2024 !== 'undefined' ? riverLevelChart2024 : null]
+                .filter(Boolean).forEach(ch => { ch.data.datasets.push(...linhas.map(l => ({ ...l, data: [...l.data] }))); ch.update(); });
+            const M = COTA_CONFIG && COTA_CONFIG.marco_campo;
+            if (M) {
+                const pt = Array(n).fill(null); pt[9] = M.cota_inicio_m;
+                ds.push({ label: `Campo SEMED (${fmtDataBR(M.inicio)} a ${fmtDataBR(M.fim)})`, data: pt, borderColor: '#ffffff', backgroundColor: '#ffffff', pointRadius: 6, pointStyle: 'rectRot', showLine: false });
+            }
+            riverDroughtComparisonChart.update();
+        }
+
+        window.addEventListener('load', async () => {
             updateClimateDate();
             fetchClimateData();
+            await carregarCota();
             initRiverLevelChart();
             initRiverDroughtComparisonChart();
+            acrescentarReferenciasComparativo();
             initHeroCarousel();
             initBannerCarousel();
         });

@@ -1408,6 +1408,24 @@
             animation: sonar-pulse 1.8s cubic-bezier(0.215, 0.610, 0.355, 1) infinite;
         }
 
+        /* Camada de risco de estiagem (classificação por corpo hídrico) */
+        .sonar-marker.risco-alto .sonar-center { background-color: #ef4444; box-shadow: 0 0 6px #ef4444; }
+        .sonar-marker.risco-alto .sonar-wave { border: 2px solid #ef4444; animation: sonar-pulse 1.8s cubic-bezier(0.215, 0.610, 0.355, 1) infinite; }
+        .sonar-marker.risco-medio .sonar-center { background-color: #facc15; box-shadow: 0 0 6px #facc15; }
+        .sonar-marker.risco-medio .sonar-wave { border: 2px solid #facc15; animation: sonar-pulse 2.4s cubic-bezier(0.215, 0.610, 0.355, 1) infinite; }
+        .sonar-marker.prioridade .sonar-center { width: 11px; height: 11px; outline: 2px solid #ffffff; outline-offset: 1px; }
+        .filter-legend-dot.risco-alto { background: #ef4444; box-shadow: 0 0 5px #ef4444; }
+        .filter-legend-dot.risco-medio { background: #facc15; box-shadow: 0 0 5px #facc15; }
+        .filter-legend-dot.prioridade { background: #ef4444; outline: 2px solid #fff; outline-offset: 1px; }
+        .filter-section-title { font-size: 0.58rem; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-secondary); margin: 8px 0 2px; font-weight: 700; }
+        .filter-select { width: 100%; background: rgba(255,255,255,0.04); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 6px; padding: 4px 6px; font-size: 0.68rem; }
+        .filter-select option { background: #0f172a; }
+        .risk-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 8px; }
+        .risk-kpi { background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 6px; padding: 5px; text-align: center; }
+        .risk-kpi b { display: block; font-size: 0.8rem; color: #fff; }
+        .risk-kpi span { font-size: 0.52rem; color: var(--text-secondary); line-height: 1.2; display: block; }
+        .risk-note { font-size: 0.55rem; color: var(--text-secondary); margin-top: 6px; line-height: 1.35; }
+
         /* Marcador Ativo (Selecionado) */
         .sonar-marker.active .sonar-center {
             transform: scale(1.4);
@@ -1671,6 +1689,7 @@
             <a href="pocos/index.html" class="nav-link">Monitoramento de Poços</a>
             <a href="equipe.html" class="nav-link">Corpo Técnico</a>
             <a href="https://geoprocessamento.org/semed-estiagem-2023" target="_blank" class="nav-link">Vídeos Históricos</a>
+            <a href="sobre-dados.html" class="nav-link">Dados</a>
         </nav>
     </header>
 
@@ -1775,6 +1794,32 @@
                     </div>
                     <input type="checkbox" id="chkRodoviaria" class="filter-checkbox checkbox-rodoviaria" checked onchange="filterSchools()">
                 </label>
+
+                <div class="filter-section-title">Risco de estiagem (ribeirinhas)</div>
+                <label class="filter-option">
+                    <div class="filter-option-left"><span class="filter-legend-dot risco-alto"></span><span>Alto · afluente, igarapé, lago, paraná</span></div>
+                    <input type="checkbox" id="chkRiscoAlto" class="filter-checkbox" checked onchange="filterSchools()">
+                </label>
+                <label class="filter-option">
+                    <div class="filter-option-left"><span class="filter-legend-dot risco-medio"></span><span>Médio · calha principal</span></div>
+                    <input type="checkbox" id="chkRiscoMedio" class="filter-checkbox" checked onchange="filterSchools()">
+                </label>
+                <label class="filter-option">
+                    <div class="filter-option-left"><span class="filter-legend-dot prioridade"></span><span>Só prioridade (risco alto + poço crítico/atenção)</span></div>
+                    <input type="checkbox" id="chkPrioridade" class="filter-checkbox" onchange="filterSchools()">
+                </label>
+                <div class="filter-section-title">Calha</div>
+                <select id="selCalha" class="filter-select" onchange="filterSchools()">
+                    <option value="">Todas</option>
+                    <option value="RIO NEGRO">Rio Negro</option>
+                    <option value="RIO AMAZONAS">Rio Amazonas</option>
+                </select>
+                <div class="risk-kpis">
+                    <div class="risk-kpi"><b id="kpiAltoEsc">–</b><span>escolas risco alto</span></div>
+                    <div class="risk-kpi"><b id="kpiAltoAlu">–</b><span>alunos risco alto</span></div>
+                    <div class="risk-kpi"><b id="kpiPrioEsc">–</b><span>prioridade (poço)</span></div>
+                </div>
+                <div class="risk-note">Classificação por corpo hídrico (proposta; as confirmadas em campo aparecem como validadas no popup). Cenário dos poços proposto automaticamente — <a href="sobre-dados.html" style="color: var(--accent-cyan);">como funciona</a>.</div>
             </div>
         </div>
 
@@ -1888,19 +1933,19 @@
                         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                             <div>
                                 <span style="font-size: 0.55rem; color: var(--text-secondary); display: block;">Última Cota</span>
-                                <span style="font-size: 0.8rem; font-weight: 700; color: #ffffff;">27,60 m</span>
+                                <span id="mapCotaValor" style="font-size: 0.8rem; font-weight: 700; color: #ffffff;">27,60 m</span>
                             </div>
                             <div>
                                 <span style="font-size: 0.55rem; color: var(--text-secondary); display: block;">Referência</span>
-                                <span style="font-size: 0.7rem; font-weight: 600; color: #ffffff;">30/Julho/2026</span>
+                                <span id="mapCotaData" style="font-size: 0.7rem; font-weight: 600; color: #ffffff;">30/Julho/2026</span>
                             </div>
                             <div>
                                 <span style="font-size: 0.55rem; color: var(--text-secondary); display: block;">Tendência</span>
-                                <span style="font-size: 0.7rem; font-weight: 600; color: #f97316;">Vazante (Descida)</span>
+                                <span id="mapCotaTendencia" style="font-size: 0.7rem; font-weight: 600; color: #f97316;">Vazante (Descida)</span>
                             </div>
                             <div>
-                                <span style="font-size: 0.55rem; color: var(--text-secondary); display: block;">Nível de Risco</span>
-                                <span style="font-size: 0.7rem; font-weight: 600; color: #f97316;">Atenção</span>
+                                <span style="font-size: 0.55rem; color: var(--text-secondary); display: block;">Nível de Alerta</span>
+                                <span id="mapCotaNivel" style="font-size: 0.7rem; font-weight: 600; color: #f97316;">Atenção</span>
                             </div>
                         </div>
                     </div>
@@ -2080,6 +2125,7 @@
 
     <!-- Chart.js para o Dashboard Climático -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="js/classificacao_pocos.js"></script>
 
     <script>
         let map;
@@ -2181,13 +2227,18 @@
                 const response = await fetch('data.geojson?v=' + Date.now());
                 geojsonData = await response.json();
                 
-                // Carrega também a camada de escolas rurais da SEMED
+                // Carrega a camada de escolas rurais com a classificação de risco de estiagem
+                // (escolas_risco_estiagem.geojson); se não existir, usa a camada original.
                 try {
-                    const responseRurais = await fetch('escolas_rurais.geojson?v=' + Date.now());
+                    let responseRurais = await fetch('escolas_risco_estiagem.geojson?v=' + Date.now());
+                    if (!responseRurais.ok) responseRurais = await fetch('escolas_rurais.geojson?v=' + Date.now());
                     escolasRuraisData = await responseRurais.json();
                 } catch (err) {
-                    console.error("Erro ao ler escolas_rurais.geojson:", err);
+                    console.error("Erro ao ler a camada de escolas rurais:", err);
                 }
+                await carregarPocosParaMapa();
+                vincularFotosEscolas();
+                carregarCotaMapa();
                 
                 document.getElementById('pointsCount').innerText = geojsonData.features.length;
                 renderDashboard();
@@ -2212,6 +2263,7 @@
                 const lat = coords[1];
                 const lon = coords[0];
                 const sType = props.schoolType; // 'ribeirinha' ou 'rodoviaria'
+                const markerClass = classeMarcadorEscola(props);
 
                 const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
 
@@ -2229,6 +2281,7 @@
                             <b>Endereço:</b> ${props.address}<br>
                             <b>Bairro/Local:</b> ${props.bairro}
                         </p>
+                        ${blocoRiscoPopup(props)}
                         <a href="${gmapsUrl}" target="_blank" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; background-color: var(--accent-blue); color: white; text-decoration: none; padding: 6px 12px; border-radius: 6px; font-size: 0.72rem; font-weight: 500; transition: background-color 0.2s; width: 100%; text-align: center; margin-top: 8px;">
                             <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle;">
                                 <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
@@ -2241,7 +2294,7 @@
 
                 const customIcon = L.divIcon({
                     html: `
-                        <div class="sonar-marker ${sType}">
+                        <div class="sonar-marker ${markerClass}">
                             <div class="sonar-center"></div>
                             <div class="sonar-wave"></div>
                         </div>
@@ -2253,10 +2306,12 @@
 
                 const marker = L.marker([lat, lon], { icon: customIcon })
                     .bindPopup(popupContent, { offset: [0, -10] })
-                    .bindTooltip(`<b>${props.title}</b><br><small>Escola Rural (${sType === 'ribeirinha' ? 'Ribeirinha' : 'Rodoviária'})</small>`, { direction: 'top', offset: [0, -10] });
+                    .bindTooltip(`<b>${props.title}</b><br><small>Escola Rural (${sType === 'ribeirinha' ? 'Ribeirinha' : 'Rodoviária'})${props.risco_estiagem && sType === 'ribeirinha' ? ' · Risco ' + props.risco_estiagem : ''}</small>`, { direction: 'top', offset: [0, -10] });
 
                 ruralMarkers[props.id] = marker;
             });
+            // Exibe as escolas conforme os filtros marcados (antes só apareciam após mexer num filtro)
+            if (typeof geojsonData !== 'undefined' && geojsonData) filterSchools(); else atualizarKPIsRisco();
         }
 
         // Retorna o HTML do marcador temático discreto e estático (Drone e Câmera)
@@ -2929,7 +2984,8 @@
                     const marker = ruralMarkers[props.id];
                     const sType = props.schoolType;
 
-                    const isVisible = (sType === 'ribeirinha' && showRibeirinha) || (sType === 'rodoviaria' && showRodoviaria);
+                    let isVisible = (sType === 'ribeirinha' && showRibeirinha) || (sType === 'rodoviaria' && showRodoviaria);
+                    isVisible = isVisible && passaFiltroRisco(props);
 
                     if (marker) {
                         if (isVisible) {
@@ -2961,6 +3017,7 @@
 
             // O contador pointsCount exibe a quantidade total de fotos/imagens panorâmicas (como estava antes)
             document.getElementById('pointsCount').innerText = geojsonData.features.length;
+            atualizarKPIsRisco();
         }
 
         // Alterna a exibição do card de Monitoramento Climático
@@ -3808,6 +3865,172 @@
                 console.error("Falha ao buscar dados de clima:", error);
                 document.getElementById('climateCond').innerText = "Dados meteorológicos temporariamente indisponíveis";
             }
+        }
+
+        // ==========================================================================================
+        // CAMADA DE RISCO DE ESTIAGEM + POÇOS + FOTOS 360° + COTA (evolução dez/2026)
+        // ==========================================================================================
+        let pocosPorEscola = {};      // nome normalizado -> linha do CSV com _cenario/_regra/_validacao
+        let fotosPorEscola = {};      // id da escola -> [{id, title}]
+        let COTA_MAPA = null;
+
+        async function carregarPocosParaMapa() {
+            try {
+                const [respCsv, validacoes] = await Promise.all([
+                    fetch('pocos/TABELA%20POCOS%202026.csv?v=' + Date.now()),
+                    ClassificacaoPocos.carregarValidacoes('pocos/validacao_pocos.csv')
+                ]);
+                if (!respCsv.ok) return;
+                ClassificacaoPocos.parseCSV(await respCsv.text()).forEach(row => {
+                    ClassificacaoPocos.aplicarCenario(row, validacoes);
+                    pocosPorEscola[ClassificacaoPocos.normalizar(row['ESCOLA (COORDENADA)'])] = row;
+                });
+            } catch (e) {
+                console.warn('Tabela de poços indisponível no mapa:', e);
+            }
+        }
+
+        function pocoDaEscola(props) {
+            return pocosPorEscola[ClassificacaoPocos.normalizar(props.title)] || null;
+        }
+
+        function ehPrioridade(props) {
+            const p = pocoDaEscola(props);
+            return props.risco_estiagem === 'Alto' && p && (p._cenario === 'Crítico' || p._cenario === 'Atenção');
+        }
+
+        // Liga cada foto 360° à escola correspondente (nome + escola mais próxima entre as homônimas)
+        const PALAVRAS_IGNORADAS = new Set(['E','M','EM','ESC','ESCOLA','INDIG','INDIGENA','MUL','MUNICIPAL','PROF','PROFA','PROFESSORA','PROFESSOR','DE','DA','DO','DOS','RIBEIRINHA','RODOVIARIA']);
+        const APELIDOS_ESCOLA = { 'KANATA T YUNA': 'KANATA T YKUA' };
+        function chaveEscola(t) {
+            let k = (t || '').split(' - ')[0].normalize('NFKD').replace(/[̀-ͯ]/g, '').toUpperCase()
+                .replace(/[^A-Z0-9 ]/g, ' ').split(/\s+/).filter(w => w && !PALAVRAS_IGNORADAS.has(w)).join(' ');
+            return APELIDOS_ESCOLA[k] || k;
+        }
+        function vincularFotosEscolas() {
+            fotosPorEscola = {};
+            if (!escolasRuraisData || !geojsonData) return;
+            const escolas = escolasRuraisData.features.map(f => ({ id: f.properties.id, chave: chaveEscola(f.properties.title), c: f.geometry.coordinates }));
+            geojsonData.features.forEach(foto => {
+                const k = chaveEscola(foto.properties.title);
+                const c = foto.geometry.coordinates;
+                const cand = escolas.filter(e => e.chave === k || e.chave.startsWith(k + ' '));
+                if (!cand.length) return;
+                const d = e => Math.hypot(e.c[0] - c[0], e.c[1] - c[1]);
+                const melhor = cand.reduce((a, b) => (d(a) <= d(b) ? a : b));
+                (fotosPorEscola[melhor.id] = fotosPorEscola[melhor.id] || []).push({ id: foto.properties.id, title: foto.properties.title });
+            });
+        }
+
+        function classeMarcadorEscola(props) {
+            if (props.schoolType !== 'ribeirinha' || !props.risco_estiagem) return props.schoolType;
+            const base = props.risco_estiagem === 'Alto' ? 'risco-alto' : (props.risco_estiagem === 'Médio' ? 'risco-medio' : 'ribeirinha');
+            return base + (ehPrioridade(props) ? ' prioridade' : '');
+        }
+
+        function blocoRiscoPopup(props) {
+            let html = '';
+            if (props.schoolType === 'ribeirinha' && props.risco_estiagem) {
+                const cor = props.risco_estiagem === 'Alto' ? '#ef4444' : '#facc15';
+                const validado = props.status_validacao === 'validado';
+                html += `<div style="margin: 6px 0; padding: 6px 8px; border-radius: 6px; background: rgba(255,255,255,0.04); border-left: 3px solid ${cor}; font-size: 0.7rem; line-height: 1.5; color: #cbd5e1;">
+                    <b style="color:${cor};">Risco de estiagem: ${props.risco_estiagem}</b><br>
+                    <b>Calha:</b> ${props.calha} · <b>Corpo hídrico:</b> ${props.corpo_hidrico} (${props.tipo_corpo_hidrico})<br>
+                    <span style="color:${validado ? '#4ade80' : '#fbbf24'};">${validado ? '✔ Confirmado em campo por ' + props.validado_por + ' em ' + props.data_validacao.split('-').reverse().join('/') : '◷ Classificação proposta pelo endereço'}</span>
+                </div>`;
+            }
+            const p = pocoDaEscola(props);
+            if (p) {
+                const corP = p._cenario === 'Crítico' ? '#ef4444' : (p._cenario === 'Atenção' ? '#f59e0b' : '#22c55e');
+                html += `<div style="margin: 6px 0; padding: 6px 8px; border-radius: 6px; background: rgba(255,255,255,0.04); border-left: 3px solid ${corP}; font-size: 0.7rem; line-height: 1.5; color: #cbd5e1;">
+                    <b style="color:${corP};">Poço: ${p._cenario}</b> · ${p['TOTAL POÇOS'] || 0} poço(s)<br>
+                    <b>Regra:</b> ${p._regra}${p._trecho ? ' (“' + p._trecho + '”)' : ''}<br>
+                    <span style="color:${p._validacao ? '#4ade80' : '#fbbf24'};">${ClassificacaoPocos.textoStatus(p)}</span>
+                    ${ehPrioridade(props) ? '<br><b style="color:#fff;">⚑ Prioridade: afluente + poço em ' + p._cenario.toLowerCase() + '</b>' : ''}
+                </div>`;
+            }
+            const fotos = fotosPorEscola[props.id] || [];
+            if (fotos.length) {
+                html += `<div style="margin: 6px 0; font-size: 0.7rem; color: #cbd5e1;"><b>Fotos 360° (${fotos.length}):</b><br>` +
+                    fotos.map((f, i) => `<a href="#" onclick="selectLocation('${f.id}'); return false;" style="color: var(--accent-cyan); margin-right: 6px;">${(f.title.split(' - ')[1] || ('Foto ' + (i + 1)))}</a>`).join('') + `</div>`;
+            } else if (props.schoolType === 'ribeirinha') {
+                html += `<div style="margin: 6px 0; font-size: 0.65rem; color: #94a3b8;">Sem registro aéreo 360° — candidata à próxima campanha de drone.</div>`;
+            }
+            return html;
+        }
+
+        function passaFiltroRisco(props) {
+            const chkAlto = document.getElementById('chkRiscoAlto');
+            if (!chkAlto) return true;
+            const calha = document.getElementById('selCalha').value;
+            const soPrioridade = document.getElementById('chkPrioridade').checked;
+            if (props.schoolType !== 'ribeirinha') return !soPrioridade && !calha;
+            if (calha && props.calha !== calha) return false;
+            if (soPrioridade) return ehPrioridade(props);
+            if (props.risco_estiagem === 'Alto') return chkAlto.checked;
+            if (props.risco_estiagem === 'Médio') return document.getElementById('chkRiscoMedio').checked;
+            return true;
+        }
+
+        function atualizarKPIsRisco() {
+            if (!escolasRuraisData || !document.getElementById('kpiAltoEsc')) return;
+            const calha = document.getElementById('selCalha').value;
+            const rib = escolasRuraisData.features.map(f => f.properties)
+                .filter(p => p.schoolType === 'ribeirinha' && (!calha || p.calha === calha));
+            const alto = rib.filter(p => p.risco_estiagem === 'Alto');
+            document.getElementById('kpiAltoEsc').textContent = alto.length;
+            document.getElementById('kpiAltoAlu').textContent = alto.reduce((s, p) => s + (p.alunos || 0), 0).toLocaleString('pt-BR');
+            document.getElementById('kpiPrioEsc').textContent = rib.filter(ehPrioridade).length;
+        }
+
+        // Status da cota a partir de cota.json (fonte única, a mesma do index.html)
+        async function carregarCotaMapa() {
+            try {
+                const resp = await fetch('cota.json?v=' + Date.now());
+                if (!resp.ok) return;
+                COTA_MAPA = await resp.json();
+                const a = COTA_MAPA.atual || {};
+                const L = COTA_MAPA.limiares || {};
+                const el = id => document.getElementById(id);
+                if (a.cota_m != null) el('mapCotaValor').textContent = a.cota_m.toFixed(2).replace('.', ',') + ' m';
+                if (a.data) el('mapCotaData').textContent = a.data.split('-').reverse().join('/');
+                if (a.tendencia) {
+                    el('mapCotaTendencia').textContent = a.tendencia;
+                    el('mapCotaTendencia').style.color = /vazante|descida/i.test(a.tendencia) ? '#f97316' : (/enchente|subida/i.test(a.tendencia) ? '#22c55e' : '#e2e8f0');
+                }
+                const nivelEl = el('mapCotaNivel');
+                if (!L.alerta_publicado) {
+                    nivelEl.textContent = 'Limiares em validação';
+                    nivelEl.style.color = '#94a3b8';
+                    nivelEl.title = `Propostos: Atenção ${L.atencao_m} m · Alerta ${L.alerta_m} m · Emergência ${L.emergencia_m} m`;
+                    return;
+                }
+                const nivel = calcularNivelAlerta(COTA_MAPA);
+                const cores = { 'Normal': '#22c55e', 'Atenção': '#facc15', 'Alerta': '#fb923c', 'Emergência': '#ef4444' };
+                nivelEl.textContent = nivel;
+                nivelEl.style.color = cores[nivel] || '#e2e8f0';
+            } catch (e) {
+                console.warn('cota.json indisponível no mapa:', e);
+            }
+        }
+
+        // Nível de alerta: cota + velocidade de descida; só baixa de nível com folga (regra de saída)
+        function calcularNivelAlerta(cfg) {
+            const L = cfg.limiares, c = cfg.atual.cota_m;
+            const leit = ((cfg.historico_recente || {}).leituras || []).slice().sort((x, y) => x[0] < y[0] ? -1 : 1);
+            let descidaCmDia = 0;
+            if (leit.length >= 2) {
+                const ult = leit[leit.length - 1];
+                const ref = leit.filter(l => (new Date(ult[0]) - new Date(l[0])) / 864e5 <= 7)[0] || leit[leit.length - 2];
+                const dias = Math.max(1, (new Date(ult[0]) - new Date(ref[0])) / 864e5);
+                descidaCmDia = ((ref[1] - ult[1]) * 100) / dias;
+            }
+            const subindo = /enchente|subida/i.test(cfg.atual.tendencia || '');
+            const folga = subindo ? (L.folga_saida_m || 0) : 0;
+            if (c <= L.emergencia_m + folga) return 'Emergência';
+            if (c <= L.alerta_m + folga) return 'Alerta';
+            if (c <= L.atencao_m + folga || descidaCmDia >= L.descida_atencao_cm_dia) return 'Atenção';
+            return 'Normal';
         }
 
         window.addEventListener('load', () => {

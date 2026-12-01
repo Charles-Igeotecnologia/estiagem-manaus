@@ -13,6 +13,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="../js/classificacao_pocos.js"></script>
 
 <style>
     :root {
@@ -169,11 +170,12 @@
         <a href="index.html" class="nav-link active">Monitoramento de Poços</a>
         <a href="../equipe.html" class="nav-link">Corpo Técnico</a>
         <a href="https://geoprocessamento.org/semed-estiagem-2023" target="_blank" class="nav-link">Vídeos Históricos</a>
+            <a href="../sobre-dados.html" class="nav-link">Dados</a>
     </nav>
 </header>
 
 <div class="method-banner">
-    ℹ️ Dados reais de <b>TABELA POCOS 2026.csv</b>, provenientes da <b>Divisão Distrital Rural</b>, fornecidos pela chefia da divisão. A coluna de <b>cenário de estiagem</b> (Normal / Atenção / Crítico) é <b>inferida automaticamente</b> a partir do total de poços e de palavras-chave no campo OBSERVAÇÃO (condenado, desativado, assoreando, risco de perder, cacimba, aguardando, precisa de mais poços). Não é uma classificação oficial da SEMED — recomenda-se validação técnica de campo antes de uso em decisões públicas.
+    ℹ️ Dados reais de <b>TABELA POCOS 2026.csv</b>, provenientes da <b>Divisão Distrital Rural</b>, fornecidos pela chefia da divisão. A coluna de <b>cenário de estiagem</b> (Normal / Atenção / Crítico) é <b>proposta automaticamente</b> a partir do total de poços e de palavras-chave no campo OBSERVAÇÃO. Cada escola mostra a <b>regra que disparou</b> a classificação e o <b>status de validação</b>. O cenário só orienta decisões depois de validado por técnico (arquivo <code>pocos/validacao_pocos.csv</code>, com nome, data e justificativa). <a href="../sobre-dados.html" style="color:inherit;text-decoration:underline;">Saiba como funciona</a>.
 </div>
 
 <main>
@@ -287,6 +289,7 @@ const SCENARIO_TAG_CLASS = { 'Normal': 'tag-normal', 'Atenção': 'tag-atencao',
 
 const CSV_PATH = 'TABELA POCOS 2026.csv';
 const GEOJSON_PATH = '../escolas_rurais.geojson';
+const VALIDACAO_PATH = 'validacao_pocos.csv';
 
 let map, markersLayer;
 let markersIndex = [];
@@ -312,16 +315,9 @@ function parseIntBR(val) {
     return n === null ? 0 : Math.round(n);
 }
 
-// Deriva o cenário de estiagem a partir do total de poços e de palavras-chave em OBSERVAÇÃO
+// Regra única do portal em js/classificacao_pocos.js (mantida aqui só por compatibilidade)
 function classifyScenario(row) {
-    const obs = (row['OBSERVAÇÃO'] || '').toLowerCase();
-    const total = parseIntBR(row['TOTAL POÇOS']);
-
-    if (total === 0) return 'Crítico';
-    if (/condenad|desativad/.test(obs)) return 'Crítico';
-    if (/assoread|risco de perder|risco de perda|barranco/.test(obs)) return 'Atenção';
-    if (/aguardando|precisa(ndo)? de|cacimba/.test(obs)) return 'Atenção';
-    return 'Normal';
+    return ClassificacaoPocos.classificarPoco(row).cenario;
 }
 
 function normalizeTitle(t) {
@@ -369,6 +365,9 @@ function addMarker(row) {
                 <b>Bomba:</b> ${row['BOMBA (CV)'] || '—'} CV · <b>Fase:</b> ${row['FASE'] || '—'}<br>
                 <b>Caixa d'água:</b> ${row['CAIXA (L)'] || '—'} L<br>
                 <b>Cenário:</b> ${row._cenario}<br>
+                <b>Regra:</b> ${row._regra}${row._trecho ? ' (“' + row._trecho + '”)' : ''}<br>
+                <b>Status:</b> <span style="color:${row._validacao ? '#16a34a' : '#b45309'};">${ClassificacaoPocos.textoStatus(row)}</span><br>
+                ${row._validacao && row._validacao.justificativa ? '<b>Justificativa:</b> ' + row._validacao.justificativa + '<br>' : ''}
                 ${row['OBSERVAÇÃO'] ? '<b>Obs.:</b> ' + row['OBSERVAÇÃO'] : ''}
             </div>
             <a href="https://www.google.com/maps/search/?api=1&query=${lat},${lon}" target="_blank" rel="noopener noreferrer"
@@ -460,7 +459,7 @@ function renderCriticalTable(data) {
     tbody.innerHTML = rows.map(r => `
         <tr>
             <td>${r.ESCOLA}</td>
-            <td><span class="tag ${SCENARIO_TAG_CLASS[r._cenario] || ''}">${r._cenario}</span></td>
+            <td><span class="tag ${SCENARIO_TAG_CLASS[r._cenario] || ''}">${r._cenario}</span><div style="font-size:10px;margin-top:3px;color:${r._validacao ? '#16a34a' : '#b45309'};" title="${r._regra}">${r._validacao ? '✔ validado' : '◷ proposto'}</div></td>
             <td class="obs-cell">${r['OBSERVAÇÃO'] || (parseIntBR(r['TOTAL POÇOS']) === 0 ? 'Nenhum poço registrado' : '—')}</td>
             ${mapLinkCell(r)}
         </tr>
@@ -544,7 +543,7 @@ function renderFullTable(data) {
             <td>${r['PROFUNDIDADE (m)'] || '—'}</td>
             <td>${r['BOMBA (CV)'] || '—'}</td>
             <td>${r['CAIXA (L)'] || '—'}</td>
-            <td><span class="tag ${SCENARIO_TAG_CLASS[r._cenario] || ''}">${r._cenario}</span></td>
+            <td><span class="tag ${SCENARIO_TAG_CLASS[r._cenario] || ''}">${r._cenario}</span><div style="font-size:10px;margin-top:3px;color:${r._validacao ? '#16a34a' : '#b45309'};" title="${r._regra}">${r._validacao ? '✔ validado' : '◷ proposto'}</div></td>
             <td class="obs-cell">${r['OBSERVAÇÃO'] || ''}</td>
             ${mapLinkCell(r)}
         </tr>
@@ -634,8 +633,9 @@ function loadData() {
         header: true,
         delimiter: ';',
         skipEmptyLines: true,
-        complete: function(csvResults) {
+        complete: async function(csvResults) {
             const data = csvResults.data;
+            const validacoes = await ClassificacaoPocos.carregarValidacoes(VALIDACAO_PATH);
 
             fetch(GEOJSON_PATH).then(r => r.json()).then(geo => {
                 const alunosByTitle = {};
@@ -645,7 +645,7 @@ function loadData() {
                 data.forEach(row => {
                     const key = normalizeTitle(row['ESCOLA (COORDENADA)']);
                     row._alunos = alunosByTitle.hasOwnProperty(key) ? alunosByTitle[key] : null;
-                    row._cenario = classifyScenario(row);
+                    ClassificacaoPocos.aplicarCenario(row, validacoes);
                     row._pocosSum = parseIntBR(row['POÇO ESCOLA']) + parseIntBR(row['POÇO COMUNIDADE']) + parseIntBR(row['POÇO SEMSA']);
                 });
                 buildDashboard(data);
@@ -653,7 +653,7 @@ function loadData() {
                 // Segue sem o cruzamento de alunos caso o geojson não seja acessível
                 data.forEach(row => {
                     row._alunos = null;
-                    row._cenario = classifyScenario(row);
+                    ClassificacaoPocos.aplicarCenario(row, validacoes);
                     row._pocosSum = parseIntBR(row['POÇO ESCOLA']) + parseIntBR(row['POÇO COMUNIDADE']) + parseIntBR(row['POÇO SEMSA']);
                 });
                 buildDashboard(data);
