@@ -11,7 +11,11 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     
     <!-- Chart.js CDN -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="js/classificacao_pocos.js"></script>
+    <script src="js/semaforo_estiagem.js"></script>
     
     <style>
         :root {
@@ -1167,6 +1171,49 @@
         }
 
         /* Seção de Diagnóstico Comparativo */
+        /* ===== Mapa do semáforo de estiagem (página inicial) ===== */
+        .semaforo-section { padding: 36px 0 10px; border-top: 1px solid var(--border-color); margin-top: 20px; }
+        .semaforo-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 16px; }
+        .semaforo-tag { display: flex; align-items: center; gap: 8px; font-size: 0.72rem; font-weight: 700; color: #ef4444; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+        .semaforo-title { font-family: 'Outfit', sans-serif; font-size: 1.35rem; font-weight: 700; color: #fff; }
+        .semaforo-sub { font-size: 0.8rem; color: var(--text-secondary); max-width: 720px; line-height: 1.55; margin-top: 4px; }
+        .semaforo-grid { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(280px, 1fr); gap: 16px; align-items: stretch; }
+        .semaforo-map-card, .semaforo-side { background: rgba(15, 23, 42, 0.45); border: 1px solid var(--border-color); border-radius: var(--radius-lg); box-shadow: var(--shadow-premium); overflow: hidden; }
+        #mapaSemaforo { height: 560px; width: 100%; background: #0b1120; }
+        .semaforo-side { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+        .sem-box { background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 12px 14px; }
+        .sem-box h4 { font-size: 0.66rem; text-transform: uppercase; letter-spacing: .6px; color: var(--text-secondary); margin-bottom: 8px; font-weight: 700; }
+        .sem-cota { display: flex; align-items: baseline; gap: 8px; }
+        .sem-cota b { font-family: 'Outfit', sans-serif; font-size: 1.7rem; color: #fff; }
+        .sem-cota span { font-size: 0.72rem; color: var(--text-secondary); }
+        .sem-nivel { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; }
+        .sem-nivel .dot, .sem-legenda .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+        .sem-faixa { display: grid; grid-template-columns: 14px 1fr; gap: 8px; align-items: start; padding: 7px 0; border-top: 1px solid var(--border-color); font-size: 0.72rem; color: #cbd5e1; }
+        .sem-faixa:first-of-type { border-top: none; }
+        .sem-faixa.ativa { background: rgba(255,255,255,0.04); border-radius: 6px; padding-left: 6px; }
+        .sem-faixa small { display: block; color: var(--text-secondary); font-size: 0.64rem; margin-top: 2px; }
+        .sem-legenda { display: flex; flex-direction: column; gap: 7px; font-size: 0.74rem; color: #cbd5e1; }
+        .sem-legenda div { display: flex; align-items: center; gap: 8px; }
+        .sem-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+        .sem-kpis div { text-align: center; background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 8px; padding: 8px 4px; }
+        .sem-kpis b { display: block; font-family: 'Outfit', sans-serif; font-size: 1.05rem; color: #fff; }
+        .sem-kpis span { font-size: 0.6rem; color: var(--text-secondary); line-height: 1.2; display: block; }
+        .sem-filtro { display: flex; gap: 6px; flex-wrap: wrap; }
+        .sem-filtro button { background: rgba(255,255,255,0.04); color: #e2e8f0; border: 1px solid var(--border-color); border-radius: 999px; padding: 5px 11px; font-size: 0.7rem; cursor: pointer; }
+        .sem-filtro button.ativo { background: rgba(6,182,212,0.15); border-color: var(--accent-cyan); color: var(--accent-cyan); }
+        .sem-nota { font-size: 0.64rem; color: var(--text-secondary); line-height: 1.45; }
+        .sem-nota a { color: var(--accent-cyan); }
+        .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: #0f172a; color: #e2e8f0; border: 1px solid rgba(255,255,255,0.1); }
+        .leaflet-popup-content { margin: 12px 14px; }
+        .sem-pop h4 { font-family: 'Outfit', sans-serif; font-size: 0.92rem; color: #fff; margin-bottom: 2px; }
+        .sem-pop .meta { font-size: 0.68rem; color: #94a3b8; margin-bottom: 8px; }
+        .sem-pop .bloco { border-left: 3px solid #64748b; background: rgba(255,255,255,0.04); border-radius: 6px; padding: 6px 8px; margin: 6px 0; font-size: 0.7rem; line-height: 1.5; }
+        .sem-pop table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+        .sem-pop td { padding: 4px 4px; border-top: 1px solid rgba(255,255,255,0.07); vertical-align: top; font-size: 0.66rem; line-height: 1.35; }
+        .sem-pop tr.atual td { background: rgba(255,255,255,0.07); }
+        .sem-pop .badge { display: inline-block; padding: 1px 7px; border-radius: 999px; font-weight: 700; font-size: 0.64rem; color: #0b1120; }
+        .sem-pop a.btn { display: inline-block; margin-top: 8px; color: var(--accent-cyan); font-size: 0.7rem; text-decoration: none; }
+        @media (max-width: 960px) { .semaforo-grid { grid-template-columns: 1fr; } #mapaSemaforo { height: 440px; } }
         .diagnostic-section {
             padding: 40px 0;
             border-top: 1px solid var(--border-color);
@@ -1337,6 +1384,55 @@
                         <span style="transition: opacity 0.2s ease-in-out;">Registro conceitual da severa seca de 2023: leito exposto, barcos encalhados e impacto profundo na bacia amazônica.</span>
                     </div>
                 </div>
+            </div>
+        </section>
+
+        <!-- Semáforo de estiagem nas escolas ribeirinhas (mapa interativo) -->
+        <section class="semaforo-section" id="semaforo">
+            <div class="semaforo-head">
+                <div>
+                    <div class="semaforo-tag">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="3"></rect><circle cx="12" cy="7" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="12" cy="17" r="1.6"></circle></svg>
+                        Semáforo de Estiagem nas Escolas Ribeirinhas
+                    </div>
+                    <h2 class="semaforo-title">Onde a seca chega primeiro: risco por escola e nível de alerta pela cota do Rio Negro</h2>
+                    <p class="semaforo-sub">Clique em uma escola para ver o corpo hídrico, a situação do poço e o que cada nível do semáforo significa para ela. Vermelho = escola em afluente, igarapé, lago ou paraná (risco alto); amarelo = calha principal (risco médio).</p>
+                </div>
+                <div class="sem-filtro" id="semFiltro">
+                    <button class="ativo" data-f="todas">Todas</button>
+                    <button data-f="RIO NEGRO">Rio Negro</button>
+                    <button data-f="RIO AMAZONAS">Rio Amazonas</button>
+                    <button data-f="prioridade">Prioridade</button>
+                </div>
+            </div>
+            <div class="semaforo-grid">
+                <div class="semaforo-map-card"><div id="mapaSemaforo"></div></div>
+                <aside class="semaforo-side">
+                    <div class="sem-box">
+                        <h4>Cota do Rio Negro · Porto de Manaus</h4>
+                        <div class="sem-cota"><b id="semCota">—</b><span id="semCotaData"></span></div>
+                        <div id="semNivel" class="sem-nivel"><span class="dot"></span><span>—</span></div>
+                        <div id="semNivelNota" class="sem-nota" style="margin-top:6px;"></div>
+                    </div>
+                    <div class="sem-box">
+                        <h4>Faixas do semáforo</h4>
+                        <div id="semFaixas"></div>
+                    </div>
+                    <div class="sem-box">
+                        <h4>Escolas no mapa</h4>
+                        <div class="sem-kpis">
+                            <div><b id="semKpiAlto">–</b><span>risco alto</span></div>
+                            <div><b id="semKpiAlunos">–</b><span>alunos em risco alto</span></div>
+                            <div><b id="semKpiPrio">–</b><span>prioridade (poço)</span></div>
+                        </div>
+                        <div class="sem-legenda" style="margin-top:10px;">
+                            <div><span class="dot" style="background:#ef4444;"></span>Risco alto · afluente, igarapé, lago, paraná</div>
+                            <div><span class="dot" style="background:#facc15;"></span>Risco médio · calha principal</div>
+                            <div><span class="dot" style="background:#ef4444; outline:2px solid #fff; outline-offset:1px;"></span>Prioridade · risco alto + poço crítico ou em atenção</div>
+                        </div>
+                    </div>
+                    <p class="sem-nota">Limiares propostos pelo Setor de Geoprocessamento (SEMED/DGTI) a partir do levantamento de campo de outubro de 2023, em validação pela gestão. A régua de Manaus é uma aproximação para os afluentes. <a href="sobre-dados.html">Como funciona</a> · <a href="mapa.html">Abrir o Web GIS completo</a></p>
+                </aside>
             </div>
         </section>
 
@@ -3380,6 +3476,8 @@
         // FONTE ÚNICA DA COTA (E1): cota.json alimenta index.html e mapa.html.
         // Os arrays riverData* acima ficam apenas como reserva, caso cota.json não carregue.
         // ==========================================================================================
+        // Cópia de segurança do cota.json (usada se o arquivo não puder ser lido, ex.: página aberta com duplo clique)
+        const COTA_PADRAO = {"_leia_me": "Fonte única da cota do Rio Negro para todo o portal (index.html e mapa.html). Atualize SOMENTE este arquivo. Valores em metros.", "estacao": "Rio Negro em Manaus — régua do Porto de Manaus (ANA 14990000)", "atual": {"cota_m": 15.89, "data": "2026-11-30", "tendencia": "Estável", "observacao": "Sem variação desde 25/11/2026, após a vazante de setembro a novembro."}, "series_mensais": {"_nota": "Valores de referência por mês (índice 0 = janeiro), o mais perto possível do dia 15. Em 2026, ver 'referencias_2026' para a data e a fonte de cada valor; os marcados como estimados foram interpolados entre leituras oficiais. null = sem dado.", "2023": [26.13, 26.43, 27.22, 27.97, 28.18, 28.2, 27.85, 25.96, 20.08, 13.91, 13.45, 16.53], "2024": [20.06, 21.68, 22.72, 23.87, 25.84, 26.83, 26.29, 23.6, 16.23, 12.11, 13.15, 15.22], "2026": [22.01, 24.12, 24.82, 26.4, 27.29, 28.42, 27.96, 26.16, 21.62, 17.44, 16.41, null], "referencias_2026": ["13/01 · SGB", "18/02 · SGB", "17/03 · SGB", "22/04 · SGB", "15/05 · estimado (entre 26,40 m em 22/04 e 27,98 m em 02/06, SGB)", "16/06 · SGB", "15/07 · estimado (entre 28,38 m em 07/07 e 26,55 m em 11/08, SGB)", "15/08 · estimado (entre 26,55 m em 11/08 e 25,86 m em 18/08, SGB)", "16/09 · Porto de Manaus", "15/10 · ANA (Hidrotelemetria)", "17/11 · Porto de Manaus", "—"], "atualizado_em": "2026-12-01"}, "limiares": {"status": "proposto", "alerta_publicado": false, "_nota": "Enquanto alerta_publicado = false, o portal mostra a cota e as linhas de referência, mas NÃO exibe o nível de alerta. Mude para true depois da aprovação da gestão.", "atencao_m": 18.3, "alerta_m": 16.0, "emergencia_m": 15.0, "descida_atencao_cm_dia": 20, "folga_saida_m": 0.5, "referencias": {"atencao": "Referência de estiagem da ANA para Manaus (18,34 m)", "alerta": "TAC da Ponta Negra (16 m) e alerta de seca do SGB (15,80 m)", "emergencia": "Condição observada em campo em 03/10/2023 (15,14 m)"}}, "marco_campo": {"inicio": "2023-10-03", "fim": "2023-10-27", "cota_inicio_m": 15.14, "cota_minima_m": 12.7, "data_minima": "2023-10-26", "descricao": "Levantamento de campo da equipe SEMED/DGTI: estiagem já impedia boa parte dos alunos de ir às aulas."}, "fontes": ["Porto de Manaus — https://www.portodemanaus.com.br/", "SGB/CPRM (SACE) — https://www.sgb.gov.br/sace/amazonas"], "historico_recente": {"_nota": "Leituras diárias recentes (data ISO, cota em m). Acrescente a leitura do dia aqui e atualize 'atual'. Usado para a velocidade de descida.", "leituras": [["2026-09-01", 24.04], ["2026-09-08", 22.95], ["2026-09-16", 21.62], ["2026-10-01", 18.73], ["2026-10-15", 17.44], ["2026-10-31", 16.5], ["2026-11-17", 16.41], ["2026-11-24", 15.89], ["2026-11-25", 15.89], ["2026-11-30", 15.89]]}};
         let COTA_CONFIG = null;
         function fmtDataBR(iso) {
             const [a, m, d] = (iso || '').split('-');
@@ -3401,7 +3499,15 @@
                 if (el('cotaAtualData') && a.data) el('cotaAtualData').textContent = 'Status (' + fmtDataBR(a.data) + ')';
                 if (el('cotaAtualTendencia') && a.tendencia) el('cotaAtualTendencia').textContent = a.tendencia;
             } catch (e) {
-                console.warn('cota.json indisponível, usando valores de reserva do código.', e);
+                console.warn('cota.json indisponível, usando a cópia de segurança embutida.', e);
+                COTA_CONFIG = COTA_PADRAO;
+                const s = COTA_CONFIG.series_mensais;
+                const aplicar = (alvo, novo) => { if (Array.isArray(novo)) alvo.splice(0, alvo.length, ...novo); };
+                aplicar(riverData2023, s['2023']); aplicar(riverData2024, s['2024']); aplicar(riverData2026, s['2026']);
+                const a = COTA_CONFIG.atual, el = id => document.getElementById(id);
+                if (el('cotaAtualValor')) el('cotaAtualValor').textContent = a.cota_m.toFixed(2) + ' m';
+                if (el('cotaAtualData')) el('cotaAtualData').textContent = 'Status (' + fmtDataBR(a.data) + ')';
+                if (el('cotaAtualTendencia')) el('cotaAtualTendencia').textContent = a.tendencia;
             }
         }
         // E7: acrescenta 2026, as linhas de referência e o marco de campo ao comparativo 2023 x 2024
@@ -3425,6 +3531,141 @@
             riverDroughtComparisonChart.update();
         }
 
+        // ==========================================================================================
+        // MAPA DO SEMÁFORO DE ESTIAGEM (página inicial)
+        // Escolas ribeirinhas por risco + poços + nível de alerta pela cota (cota.json)
+        // ==========================================================================================
+        let mapaSemaforo = null, camadasSemaforo = {}, escolasSemaforo = [], pocosSemaforo = {};
+        async function initMapaSemaforo() {
+            const el = document.getElementById('mapaSemaforo');
+            if (!el || typeof L === 'undefined') return;
+            const satelite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagens © Esri, Maxar, Earthstar Geographics' });
+            const hibrido = L.layerGroup([
+                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagens © Esri, Maxar, Earthstar Geographics' }),
+                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, opacity: 0.8 }),
+                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Rótulos © Esri' })
+            ]);
+            const ruas = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' });
+            mapaSemaforo = L.map('mapaSemaforo', { center: [-2.95, -59.95], zoom: 9, layers: [hibrido], scrollWheelZoom: false });
+            mapaSemaforo.on('click', () => mapaSemaforo.scrollWheelZoom.enable());
+
+            camadasSemaforo = { alto: L.layerGroup().addTo(mapaSemaforo), medio: L.layerGroup().addTo(mapaSemaforo) };
+            L.control.layers(
+                { 'Híbrido (satélite + rótulos)': hibrido, 'Satélite': satelite, 'Ruas (OpenStreetMap)': ruas },
+                { '<span style="color:#ef4444">●</span> Risco alto': camadasSemaforo.alto, '<span style="color:#facc15">●</span> Risco médio': camadasSemaforo.medio },
+                { collapsed: false, position: 'topright' }
+            ).addTo(mapaSemaforo);
+            L.control.scale({ imperial: false }).addTo(mapaSemaforo);
+
+            // Dados: escolas com risco + poços (regra única) — falhas não impedem o mapa
+            try {
+                const g = await fetch('escolas_risco_estiagem.geojson?v=' + Date.now()).then(r => r.json());
+                escolasSemaforo = g.features.filter(f => f.properties.schoolType === 'ribeirinha' && f.properties.risco_estiagem);
+            } catch (e) { console.warn('Camada de risco indisponível:', e); }
+            try {
+                const [txt, val] = await Promise.all([
+                    fetch('pocos/TABELA%20POCOS%202026.csv?v=' + Date.now()).then(r => r.ok ? r.text() : ''),
+                    ClassificacaoPocos.carregarValidacoes('pocos/validacao_pocos.csv')
+                ]);
+                ClassificacaoPocos.parseCSV(txt).forEach(row => {
+                    ClassificacaoPocos.aplicarCenario(row, val);
+                    pocosSemaforo[ClassificacaoPocos.normalizar(row['ESCOLA (COORDENADA)'])] = row;
+                });
+            } catch (e) { console.warn('Tabela de poços indisponível:', e); }
+
+            const cfg = (typeof COTA_CONFIG !== 'undefined' && COTA_CONFIG) ? COTA_CONFIG : (typeof COTA_PADRAO !== 'undefined' ? COTA_PADRAO : null);
+            const nivel = cfg ? SemaforoEstiagem.calcularNivel(cfg) : null;
+            painelSemaforo(cfg, nivel);
+            desenharEscolasSemaforo('todas', cfg, nivel);
+
+            document.querySelectorAll('#semFiltro button').forEach(b => b.addEventListener('click', () => {
+                document.querySelectorAll('#semFiltro button').forEach(x => x.classList.remove('ativo'));
+                b.classList.add('ativo');
+                desenharEscolasSemaforo(b.dataset.f, cfg, nivel);
+            }));
+        }
+
+        function pocoSemaforo(p) { return pocosSemaforo[ClassificacaoPocos.normalizar(p.title)] || null; }
+        function prioridadeSemaforo(p) { const w = pocoSemaforo(p); return p.risco_estiagem === 'Alto' && w && (w._cenario === 'Crítico' || w._cenario === 'Atenção'); }
+
+        function painelSemaforo(cfg, nivel) {
+            if (!cfg) return;
+            const a = cfg.atual, L = cfg.limiares, C = SemaforoEstiagem.CORES;
+            document.getElementById('semCota').textContent = a.cota_m.toFixed(2).replace('.', ',') + ' m';
+            const desc = SemaforoEstiagem.velocidadeDescida(cfg);
+            document.getElementById('semCotaData').textContent = `${fmtDataBR(a.data)} · ${a.tendencia}${desc > 0.5 ? ' · descida de ' + desc.toFixed(0) + ' cm/dia' : ''}`;
+            const n = document.getElementById('semNivel');
+            n.style.background = C[nivel] + '22'; n.style.color = C[nivel]; n.style.border = '1px solid ' + C[nivel];
+            n.querySelector('.dot').style.background = C[nivel];
+            n.querySelector('span:last-child').textContent = 'Nível pela cota atual: ' + nivel;
+            document.getElementById('semNivelNota').textContent = L.alerta_publicado ? 'Nível oficial em vigor.' : 'Proposta em validação pela gestão: ainda não é um alerta oficial.';
+            document.getElementById('semFaixas').innerHTML = SemaforoEstiagem.faixas(cfg).map(f =>
+                `<div class="sem-faixa ${f.nivel === nivel ? 'ativa' : ''}"><span class="dot" style="width:12px;height:12px;border-radius:50%;background:${C[f.nivel]};margin-top:2px;"></span><div><b style="color:${C[f.nivel]}">${f.nivel}</b> · ${f.gatilho}<small>${f.ref}</small></div></div>`).join('');
+        }
+
+        function popupSemaforo(p, cfg, nivel) {
+            const C = SemaforoEstiagem.CORES;
+            const corR = p.risco_estiagem === 'Alto' ? '#ef4444' : '#facc15';
+            const validado = p.status_validacao === 'validado';
+            let h = `<div class="sem-pop" style="min-width:260px;max-width:310px;">
+                <h4>${p.title}</h4>
+                <div class="meta">${p.modalidade} · ${p.alunos} alunos · ${p.address}</div>
+                <div class="bloco" style="border-left-color:${corR}">
+                    <b style="color:${corR}">Risco de estiagem: ${p.risco_estiagem}</b><br>
+                    <b>Calha:</b> ${p.calha} · <b>Corpo hídrico:</b> ${p.corpo_hidrico} (${p.tipo_corpo_hidrico})<br>
+                    <span style="color:${validado ? '#4ade80' : '#fbbf24'}">${validado ? '✔ Confirmado em campo por ' + p.validado_por + ' em ' + fmtDataBR(p.data_validacao) : '◷ Classificação proposta pelo endereço'}</span>
+                </div>`;
+            const w = pocoSemaforo(p);
+            if (w) {
+                const cw = w._cenario === 'Crítico' ? '#ef4444' : (w._cenario === 'Atenção' ? '#f59e0b' : '#22c55e');
+                h += `<div class="bloco" style="border-left-color:${cw}">
+                    <b style="color:${cw}">Poço: ${w._cenario}</b> · ${w['TOTAL POÇOS'] || 0} poço(s)<br>
+                    <b>Regra:</b> ${w._regra}${w._trecho ? ' (“' + w._trecho + '”)' : ''}<br>
+                    <span style="color:${w._validacao ? '#4ade80' : '#fbbf24'}">${ClassificacaoPocos.textoStatus(w)}</span>
+                    ${prioridadeSemaforo(p) ? '<br><b style="color:#fff">⚑ Prioridade: afluente + poço em ' + w._cenario.toLowerCase() + '</b>' : ''}
+                </div>`;
+            }
+            if (cfg) {
+                const acoes = SemaforoEstiagem.ACOES[p.risco_estiagem] || SemaforoEstiagem.ACOES['Médio'];
+                const linhas = [{ nivel: 'Normal', gatilho: 'acima das faixas' }].concat(SemaforoEstiagem.faixas(cfg));
+                h += `<div class="bloco" style="border-left-color:${C[nivel]}">
+                    <b>Semáforo desta escola</b> · cota ${cfg.atual.cota_m.toFixed(2).replace('.', ',')} m em ${fmtDataBR(cfg.atual.data)}<br>
+                    Nível pela cota atual: <span class="badge" style="background:${C[nivel]}">${nivel}</span>${cfg.limiares.alerta_publicado ? '' : ' <i style="color:#94a3b8">(proposta em validação)</i>'}
+                    <table>${linhas.map(l => `<tr class="${l.nivel === nivel ? 'atual' : ''}"><td style="white-space:nowrap"><span style="color:${C[l.nivel]}">●</span> <b>${l.nivel}</b><br><span style="color:#94a3b8">${l.gatilho}</span></td><td>${acoes[l.nivel]}</td></tr>`).join('')}</table>
+                </div>`;
+            }
+            h += `<a class="btn" href="mapa.html" target="_blank">Ver no Web GIS com fotos 360° →</a></div>`;
+            return h;
+        }
+
+        function desenharEscolasSemaforo(filtro, cfg, nivel) {
+            if (!mapaSemaforo) return;
+            camadasSemaforo.alto.clearLayers(); camadasSemaforo.medio.clearLayers();
+            const vis = escolasSemaforo.filter(f => {
+                const p = f.properties;
+                if (filtro === 'prioridade') return prioridadeSemaforo(p);
+                if (filtro && filtro !== 'todas') return p.calha === filtro;
+                return true;
+            });
+            const pts = [];
+            vis.forEach(f => {
+                const p = f.properties, [lon, lat] = f.geometry.coordinates;
+                const alto = p.risco_estiagem === 'Alto', prio = prioridadeSemaforo(p);
+                const m = L.circleMarker([lat, lon], {
+                    radius: prio ? 9 : 7, color: prio ? '#ffffff' : (alto ? '#7f1d1d' : '#713f12'), weight: prio ? 3 : 1.5,
+                    fillColor: alto ? '#ef4444' : '#facc15', fillOpacity: 0.92
+                }).bindPopup(popupSemaforo(p, cfg, nivel), { maxWidth: 340, maxHeight: 400, autoPanPadding: [20, 20] })
+                  .bindTooltip(`<b>${p.title}</b><br>Risco ${p.risco_estiagem} · ${p.corpo_hidrico}`, { direction: 'top' });
+                (alto ? camadasSemaforo.alto : camadasSemaforo.medio).addLayer(m);
+                pts.push([lat, lon]);
+            });
+            const alto = vis.filter(f => f.properties.risco_estiagem === 'Alto');
+            document.getElementById('semKpiAlto').textContent = alto.length;
+            document.getElementById('semKpiAlunos').textContent = alto.reduce((s, f) => s + (f.properties.alunos || 0), 0).toLocaleString('pt-BR');
+            document.getElementById('semKpiPrio').textContent = vis.filter(f => prioridadeSemaforo(f.properties)).length;
+            if (pts.length) mapaSemaforo.fitBounds(pts, { padding: [30, 30], maxZoom: 11 });
+        }
+
         window.addEventListener('load', async () => {
             updateClimateDate();
             fetchClimateData();
@@ -3432,6 +3673,7 @@
             initRiverLevelChart();
             initRiverDroughtComparisonChart();
             acrescentarReferenciasComparativo();
+            initMapaSemaforo();
             initHeroCarousel();
             initBannerCarousel();
         });
