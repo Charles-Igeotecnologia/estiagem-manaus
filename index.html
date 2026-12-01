@@ -1179,7 +1179,8 @@
         .semaforo-sub { font-size: 0.8rem; color: var(--text-secondary); max-width: 720px; line-height: 1.55; margin-top: 4px; }
         .semaforo-grid { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(280px, 1fr); gap: 16px; align-items: stretch; }
         .semaforo-map-card, .semaforo-side { background: rgba(15, 23, 42, 0.45); border: 1px solid var(--border-color); border-radius: var(--radius-lg); box-shadow: var(--shadow-premium); overflow: hidden; }
-        #mapaSemaforo { height: 560px; width: 100%; background: #0b1120; }
+        .semaforo-map-card { display: flex; }
+        #mapaSemaforo { flex: 1; height: auto; min-height: 560px; width: 100%; background: #0b1120; }
         .semaforo-side { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
         .sem-box { background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 12px 14px; }
         .sem-box h4 { font-size: 0.66rem; text-transform: uppercase; letter-spacing: .6px; color: var(--text-secondary); margin-bottom: 8px; font-weight: 700; }
@@ -1201,6 +1202,20 @@
         .sem-filtro { display: flex; gap: 6px; flex-wrap: wrap; }
         .sem-filtro button { background: rgba(255,255,255,0.04); color: #e2e8f0; border: 1px solid var(--border-color); border-radius: 999px; padding: 5px 11px; font-size: 0.7rem; cursor: pointer; }
         .sem-filtro button.ativo { background: rgba(6,182,212,0.15); border-color: var(--accent-cyan); color: var(--accent-cyan); }
+        .sem-legenda-mapa { background: rgba(15,23,42,0.92); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 10px 12px; font-size: 0.72rem; line-height: 1.9; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+        .sem-legenda-mapa .tit { font-size: 0.62rem; text-transform: uppercase; letter-spacing: .6px; color: #94a3b8; font-weight: 700; margin-bottom: 2px; }
+        .sem-legenda-mapa label, .sem-legenda-mapa .item { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+        .sem-legenda-mapa input { accent-color: #06b6d4; margin: 0; }
+        .sem-legenda-mapa .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+        .sem-legenda-mapa b { margin-left: auto; padding-left: 10px; color: #fff; }
+        .sem-qtd { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .sem-qtd .card { background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-top: 3px solid #64748b; border-radius: 8px; padding: 9px 10px; }
+        .sem-qtd .card .rot { font-size: 0.62rem; text-transform: uppercase; letter-spacing: .5px; color: var(--text-secondary); font-weight: 700; }
+        .sem-qtd .card .num { font-family: 'Outfit', sans-serif; font-size: 1.5rem; font-weight: 700; color: #fff; line-height: 1.15; }
+        .sem-qtd .card .num small { font-size: 0.68rem; font-weight: 500; color: var(--text-secondary); margin-left: 4px; font-family: 'Inter', sans-serif; }
+        .sem-qtd .card .alu { font-size: 0.68rem; color: #cbd5e1; }
+        .sem-barra { display: flex; height: 8px; border-radius: 999px; overflow: hidden; margin-top: 10px; background: rgba(255,255,255,0.06); }
+        .sem-barra span { display: block; height: 100%; }
         .sem-nota { font-size: 0.64rem; color: var(--text-secondary); line-height: 1.45; }
         .sem-nota a { color: var(--accent-cyan); }
         .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: #0f172a; color: #e2e8f0; border: 1px solid rgba(255,255,255,0.1); }
@@ -1419,17 +1434,15 @@
                         <div id="semFaixas"></div>
                     </div>
                     <div class="sem-box">
-                        <h4>Escolas no mapa</h4>
-                        <div class="sem-kpis">
-                            <div><b id="semKpiAlto">–</b><span>risco alto</span></div>
-                            <div><b id="semKpiAlunos">–</b><span>alunos em risco alto</span></div>
-                            <div><b id="semKpiPrio">–</b><span>prioridade (poço)</span></div>
+                        <h4>Escolas em risco <span id="semFiltroRot" style="text-transform:none;letter-spacing:0;font-weight:500;"></span></h4>
+                        <div class="sem-qtd">
+                            <div class="card" style="border-top-color:#ef4444;"><div class="rot" style="color:#f87171;">Risco alto</div><div class="num"><span id="semQtdAlto">–</span><small>escolas</small></div><div class="alu"><span id="semAluAlto">–</span> alunos</div></div>
+                            <div class="card" style="border-top-color:#facc15;"><div class="rot" style="color:#fde047;">Risco médio</div><div class="num"><span id="semQtdMedio">–</span><small>escolas</small></div><div class="alu"><span id="semAluMedio">–</span> alunos</div></div>
+                            <div class="card" style="border-top-color:#06b6d4;"><div class="rot">Total ribeirinhas</div><div class="num"><span id="semQtdTotal">–</span><small>escolas</small></div><div class="alu"><span id="semAluTotal">–</span> alunos</div></div>
+                            <div class="card" style="border-top-color:#ffffff;"><div class="rot">Prioridade (poço)</div><div class="num"><span id="semQtdPrio">–</span><small>escolas</small></div><div class="alu"><span id="semAluPrio">–</span> alunos</div></div>
                         </div>
-                        <div class="sem-legenda" style="margin-top:10px;">
-                            <div><span class="dot" style="background:#ef4444;"></span>Risco alto · afluente, igarapé, lago, paraná</div>
-                            <div><span class="dot" style="background:#facc15;"></span>Risco médio · calha principal</div>
-                            <div><span class="dot" style="background:#ef4444; outline:2px solid #fff; outline-offset:1px;"></span>Prioridade · risco alto + poço crítico ou em atenção</div>
-                        </div>
+                        <div class="sem-barra" title="Proporção de escolas por risco"><span id="semBarAlto" style="background:#ef4444;"></span><span id="semBarMedio" style="background:#facc15;"></span></div>
+                        <div class="sem-nota" style="margin-top:6px;" id="semPct"></div>
                     </div>
                     <p class="sem-nota">Limiares propostos pelo Setor de Geoprocessamento (SEMED/DGTI) a partir do levantamento de campo de outubro de 2023, em validação pela gestão. A régua de Manaus é uma aproximação para os afluentes. <a href="sobre-dados.html">Como funciona</a> · <a href="mapa.html">Abrir o Web GIS completo</a></p>
                 </aside>
@@ -3550,11 +3563,25 @@
             mapaSemaforo.on('click', () => mapaSemaforo.scrollWheelZoom.enable());
 
             camadasSemaforo = { alto: L.layerGroup().addTo(mapaSemaforo), medio: L.layerGroup().addTo(mapaSemaforo) };
+            // Mapas base (seletor próprio, separado da legenda)
             L.control.layers(
                 { 'Híbrido (satélite + rótulos)': hibrido, 'Satélite': satelite, 'Ruas (OpenStreetMap)': ruas },
-                { '<span style="color:#ef4444">●</span> Risco alto': camadasSemaforo.alto, '<span style="color:#facc15">●</span> Risco médio': camadasSemaforo.medio },
-                { collapsed: false, position: 'topright' }
+                null, { collapsed: false, position: 'topright' }
             ).addTo(mapaSemaforo);
+            // Legenda das escolas, com liga/desliga das camadas de risco
+            const legenda = L.control({ position: 'bottomleft' });
+            legenda.onAdd = () => {
+                const d = L.DomUtil.create('div', 'sem-legenda-mapa');
+                d.innerHTML = `<div class="tit">Legenda · Escolas ribeirinhas</div>
+                    <label><input type="checkbox" id="legAlto" checked><span class="dot" style="background:#ef4444;"></span>Risco alto <b id="legAltoN">–</b></label>
+                    <label><input type="checkbox" id="legMedio" checked><span class="dot" style="background:#facc15;"></span>Risco médio <b id="legMedioN">–</b></label>
+                    <div class="item"><span class="dot" style="background:#ef4444; outline:2px solid #fff; outline-offset:1px; margin-left:20px;"></span>Prioridade (poço) <b id="legPrioN">–</b></div>`;
+                L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
+                d.querySelector('#legAlto').addEventListener('change', e => e.target.checked ? camadasSemaforo.alto.addTo(mapaSemaforo) : mapaSemaforo.removeLayer(camadasSemaforo.alto));
+                d.querySelector('#legMedio').addEventListener('change', e => e.target.checked ? camadasSemaforo.medio.addTo(mapaSemaforo) : mapaSemaforo.removeLayer(camadasSemaforo.medio));
+                return d;
+            };
+            legenda.addTo(mapaSemaforo);
             L.control.scale({ imperial: false }).addTo(mapaSemaforo);
 
             // Dados: escolas com risco + poços (regra única) — falhas não impedem o mapa
@@ -3659,10 +3686,24 @@
                 (alto ? camadasSemaforo.alto : camadasSemaforo.medio).addLayer(m);
                 pts.push([lat, lon]);
             });
+            const soma = arr => arr.reduce((s, f) => s + (f.properties.alunos || 0), 0);
+            const fmt = n => n.toLocaleString('pt-BR');
             const alto = vis.filter(f => f.properties.risco_estiagem === 'Alto');
-            document.getElementById('semKpiAlto').textContent = alto.length;
-            document.getElementById('semKpiAlunos').textContent = alto.reduce((s, f) => s + (f.properties.alunos || 0), 0).toLocaleString('pt-BR');
-            document.getElementById('semKpiPrio').textContent = vis.filter(f => prioridadeSemaforo(f.properties)).length;
+            const medio = vis.filter(f => f.properties.risco_estiagem === 'Médio');
+            const prio = vis.filter(f => prioridadeSemaforo(f.properties));
+            const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+            set('semQtdAlto', alto.length); set('semAluAlto', fmt(soma(alto)));
+            set('semQtdMedio', medio.length); set('semAluMedio', fmt(soma(medio)));
+            set('semQtdTotal', vis.length); set('semAluTotal', fmt(soma(vis)));
+            set('semQtdPrio', prio.length); set('semAluPrio', fmt(soma(prio)));
+            set('legAltoN', alto.length); set('legMedioN', medio.length); set('legPrioN', prio.length);
+            const rot = { 'todas': '', 'RIO NEGRO': '· Rio Negro', 'RIO AMAZONAS': '· Rio Amazonas', 'prioridade': '· só prioridade' };
+            set('semFiltroRot', rot[filtro] || '');
+            const tot = vis.length || 1;
+            document.getElementById('semBarAlto').style.width = (100 * alto.length / tot) + '%';
+            document.getElementById('semBarMedio').style.width = (100 * medio.length / tot) + '%';
+            const totAlu = soma(vis) || 1;
+            set('semPct', vis.length ? `${Math.round(100 * alto.length / tot)}% das escolas e ${Math.round(100 * soma(alto) / totAlu)}% dos alunos estão em risco alto.` : '');
             if (pts.length) mapaSemaforo.fitBounds(pts, { padding: [30, 30], maxZoom: 11 });
         }
 
