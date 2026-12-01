@@ -1230,6 +1230,29 @@
         .sem-hist-lista li.depois { opacity: .7; }
         .sem-hist-lista .dt { font-family: 'Outfit', sans-serif; font-weight: 700; color: #94a3b8; }
         .sem-hist-lista .ct { font-family: 'Outfit', sans-serif; font-weight: 700; color: #fff; white-space: nowrap; }
+        .sem-fotos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 6px; }
+        .sem-fotos button { position: relative; padding: 0; border: 1px solid rgba(255,255,255,0.12); border-radius: 5px; overflow: hidden; cursor: pointer; background: #0b1120; aspect-ratio: 9/5; }
+        .sem-fotos img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .2s; }
+        .sem-fotos button:hover img { transform: scale(1.06); }
+        .sem-fotos .tag360 { position: absolute; left: 3px; top: 3px; background: rgba(6,182,212,0.9); color: #0b1120; font-size: 0.55rem; font-weight: 800; padding: 0 4px; border-radius: 3px; }
+        .sem-fotos .mais { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(2,6,23,0.65); color: #fff; font-weight: 700; font-size: 0.8rem; }
+        .sem-cam { background: #0f172a; border: 2px solid #06b6d4; border-radius: 50%; width: 22px !important; height: 22px !important; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+        .sem-cam svg { width: 12px; height: 12px; }
+        #semFotoModal { position: fixed; inset: 0; z-index: 3000; background: rgba(2,6,23,0.88); display: none; align-items: center; justify-content: center; padding: 24px; }
+        #semFotoModal.aberto { display: flex; }
+        .sem-foto-box { width: min(1100px, 100%); height: min(720px, 100%); background: #0f172a; border: 1px solid rgba(255,255,255,0.12); border-radius: 14px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+        .sem-foto-top { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+        .sem-foto-top h4 { font-family: 'Outfit', sans-serif; color: #fff; font-size: 0.95rem; margin: 0; }
+        .sem-foto-top .meta { font-size: 0.7rem; color: #94a3b8; }
+        .sem-foto-top .sp { flex: 1; }
+        .sem-foto-top button, .sem-foto-nav { background: rgba(255,255,255,0.06); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.14); border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 0.8rem; }
+        .sem-foto-area { position: relative; flex: 1; background: #000; }
+        #semFotoPano, #semFotoImg { position: absolute; inset: 0; width: 100%; height: 100%; }
+        #semFotoImg { object-fit: contain; }
+        .sem-foto-nav { position: absolute; top: 50%; transform: translateY(-50%); z-index: 5; font-size: 1.2rem; padding: 10px 12px; background: rgba(15,23,42,0.8); }
+        .sem-foto-nav.ant { left: 10px; } .sem-foto-nav.prox { right: 10px; }
+        .sem-foto-rod { padding: 8px 14px; font-size: 0.7rem; color: #94a3b8; border-top: 1px solid rgba(255,255,255,0.08); display: flex; gap: 10px; flex-wrap: wrap; }
+        .sem-foto-rod a { color: var(--accent-cyan); }
         .sem-nota { font-size: 0.64rem; color: var(--text-secondary); line-height: 1.45; }
         .sem-nota a { color: var(--accent-cyan); }
         .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: #0f172a; color: #e2e8f0; border: 1px solid rgba(255,255,255,0.1); }
@@ -3604,6 +3627,119 @@
             document.querySelectorAll('#semHistorico .sem-hist-tabs button').forEach(x => x.classList.toggle('ativo', x === b));
             document.querySelectorAll('#semHistorico [data-hist]').forEach(d => { d.hidden = d.dataset.hist !== b.dataset.ano; });
         }));
+
+        // ---------- Fotos de campo (out/2023) ligadas às escolas do semáforo ----------
+        let fotosSemaforo = [], fotosPorEscolaSem = {}, camadaFotosSem = null, listaFotoSem = [], idxFotoSem = 0, panoSem = null;
+        const PALAVRAS_IGN_SEM = new Set(['E','M','EM','ESC','ESCOLA','INDIG','INDIGENA','MUL','MUNICIPAL','PROF','PROFA','PROFESSORA','PROFESSOR','DE','DA','DO','DOS','RIBEIRINHA','RODOVIARIA']);
+        const APELIDOS_SEM = { 'KANATA T YUNA': 'KANATA T YKUA' };
+        function chaveEscolaSem(t) {
+            let k = (t || '').split(' - ')[0].normalize('NFKD').replace(/[̀-ͯ]/g, '').toUpperCase()
+                .replace(/[^A-Z0-9 ]/g, ' ').split(/\s+/).filter(w => w && !PALAVRAS_IGN_SEM.has(w)).join(' ');
+            return APELIDOS_SEM[k] || k;
+        }
+        // Cota aproximada do Rio Negro (Porto de Manaus) na data da foto, por interpolação entre leituras conhecidas
+        const COTAS_CAMPO_2023 = [['2023-09-28', 16.11], ['2023-09-30', 15.66], ['2023-10-03', 15.14], ['2023-10-13', 13.91], ['2023-10-16', 13.59], ['2023-10-17', 13.49], ['2023-10-26', 12.70], ['2023-10-31', 12.80]];
+        function cotaNaData(iso) {
+            const t = Date.parse(iso); if (isNaN(t)) return null;
+            const pts = COTAS_CAMPO_2023.map(([d, v]) => [Date.parse(d), v]);
+            if (t < pts[0][0] || t > pts[pts.length - 1][0]) return null;
+            for (let i = 1; i < pts.length; i++) if (t <= pts[i][0]) {
+                const [t0, v0] = pts[i - 1], [t1, v1] = pts[i];
+                return v0 + (v1 - v0) * (t - t0) / (t1 - t0);
+            }
+            return null;
+        }
+        const thumbSem = f => 'media/thumbs/' + f.properties.id + '.webp';
+        function vincularFotosSemaforo() {
+            fotosPorEscolaSem = {};
+            const escolas = escolasSemaforo.map(f => ({ id: f.properties.id, chave: chaveEscolaSem(f.properties.title), c: f.geometry.coordinates }));
+            fotosSemaforo.forEach(foto => {
+                const k = chaveEscolaSem(foto.properties.title), c = foto.geometry.coordinates;
+                const cand = escolas.filter(e => e.chave === k || e.chave.startsWith(k + ' '));
+                if (!cand.length) return;
+                const d = e => Math.hypot(e.c[0] - c[0], e.c[1] - c[1]);
+                const m = cand.reduce((a, b) => (d(a) <= d(b) ? a : b));
+                (fotosPorEscolaSem[m.id] = fotosPorEscolaSem[m.id] || []).push(foto);
+            });
+        }
+        function blocoFotosSem(p) {
+            const fs = fotosPorEscolaSem[p.id] || [];
+            if (!fs.length) return `<div class="bloco" style="border-left-color:#64748b"><b>Fotos de campo</b><br><span style="color:#94a3b8">Sem registro de campo nesta escola (lacuna do levantamento de out/2023).</span></div>`;
+            const max = 6, vis = fs.slice(0, max);
+            const datas = [...new Set(fs.map(f => f.properties.date))].sort();
+            const c = cotaNaData(datas[0]);
+            return `<div class="bloco" style="border-left-color:#06b6d4"><b>Fotos de campo</b> · ${fs.length} foto(s) · ${datas.map(fmtDataBR).join(', ')}${c ? ` · rio ≈ ${c.toFixed(2).replace('.', ',')} m` : ''}
+                <div class="sem-fotos">${vis.map((f, i) => `<button type="button" onclick="abrirFotosSem('${p.id}', ${i})" title="${f.properties.title}"><img loading="lazy" src="${thumbSem(f)}" alt="${f.properties.title}">${f.properties.viewType === '360' ? '<span class="tag360">360°</span>' : ''}${i === max - 1 && fs.length > max ? `<span class="mais">+${fs.length - max + 1}</span>` : ''}</button>`).join('')}</div></div>`;
+        }
+        function carregarPannellum() {
+            if (window.pannellum) return Promise.resolve();
+            if (carregarPannellum._p) return carregarPannellum._p;
+            carregarPannellum._p = new Promise((ok, erro) => {
+                const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css'; document.head.appendChild(css);
+                const js = document.createElement('script'); js.src = 'https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js'; js.onload = ok; js.onerror = erro; document.head.appendChild(js);
+            });
+            return carregarPannellum._p;
+        }
+        function abrirFotosSem(chave, idx) {
+            listaFotoSem = chave === '__foto__' ? [fotosSemaforo[idx]] : (fotosPorEscolaSem[chave] || []);
+            idxFotoSem = chave === '__foto__' ? 0 : idx;
+            if (!listaFotoSem.length) return;
+            document.getElementById('semFotoModal').classList.add('aberto');
+            mostrarFotoSem();
+        }
+        async function mostrarFotoSem() {
+            const f = listaFotoSem[idxFotoSem], p = f.properties;
+            const c = cotaNaData(p.date);
+            document.getElementById('semFotoTit').textContent = p.title;
+            document.getElementById('semFotoMeta').textContent = `${p.category || ''} · ${p.viewType === '360' ? 'foto 360° (arraste para girar)' : 'foto'} · ${fmtDataBR(p.date)}${c ? ' · Rio Negro ≈ ' + c.toFixed(2).replace('.', ',') + ' m (Porto de Manaus)' : ''}`;
+            document.getElementById('semFotoCont').textContent = listaFotoSem.length > 1 ? `${idxFotoSem + 1} de ${listaFotoSem.length}` : '';
+            document.getElementById('semFotoDesc').textContent = p.description || '';
+            ['semFotoAnt', 'semFotoProx'].forEach(id => document.getElementById(id).style.display = listaFotoSem.length > 1 ? '' : 'none');
+            const img = document.getElementById('semFotoImg'), pano = document.getElementById('semFotoPano');
+            if (panoSem) { try { panoSem.destroy(); } catch (e) {} panoSem = null; }
+            pano.innerHTML = '';
+            if (p.viewType === '360') {
+                img.style.display = 'none'; pano.style.display = 'block';
+                try {
+                    await carregarPannellum();
+                    panoSem = pannellum.viewer('semFotoPano', { type: 'equirectangular', panorama: p.image360Url, autoLoad: true, compass: false, showControls: true, hfov: 100, pitch: -15, preview: thumbSem(f) });
+                } catch (e) { pano.style.display = 'none'; img.style.display = 'block'; img.src = p.image360Url; }
+            } else {
+                pano.style.display = 'none'; img.style.display = 'block'; img.src = thumbSem(f); img.alt = p.title;
+                const full = new Image(); full.onload = () => { if (listaFotoSem[idxFotoSem] === f) img.src = p.image360Url; }; full.src = p.image360Url;
+            }
+        }
+        function passoFotoSem(d) { if (listaFotoSem.length < 2) return; idxFotoSem = (idxFotoSem + d + listaFotoSem.length) % listaFotoSem.length; mostrarFotoSem(); }
+        function fecharFotoSem() {
+            document.getElementById('semFotoModal').classList.remove('aberto');
+            if (panoSem) { try { panoSem.destroy(); } catch (e) {} panoSem = null; }
+            document.getElementById('semFotoImg').src = '';
+        }
+        document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('semFotoFechar').addEventListener('click', fecharFotoSem);
+        document.getElementById('semFotoAnt').addEventListener('click', () => passoFotoSem(-1));
+        document.getElementById('semFotoProx').addEventListener('click', () => passoFotoSem(1));
+        document.getElementById('semFotoModal').addEventListener('click', e => { if (e.target.id === 'semFotoModal') fecharFotoSem(); });
+        document.addEventListener('keydown', e => {
+            if (!document.getElementById('semFotoModal').classList.contains('aberto')) return;
+            if (e.key === 'Escape') fecharFotoSem();
+            if (e.key === 'ArrowLeft') passoFotoSem(-1);
+            if (e.key === 'ArrowRight') passoFotoSem(1);
+        });
+        });
+        function montarCamadaFotosSem() {
+            camadaFotosSem = L.layerGroup();
+            if (!mapaSemaforo.getPane('fotosSem')) { mapaSemaforo.createPane('fotosSem').style.zIndex = 390; }
+            const icone = L.divIcon({ className: 'sem-cam', iconSize: [22, 22], html: '<svg viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>' });
+            fotosSemaforo.forEach((f, i) => {
+                const [lon, lat] = f.geometry.coordinates;
+                L.marker([lat, lon], { icon: icone, pane: 'fotosSem' })
+                    .bindTooltip(`<img src="${thumbSem(f)}" style="width:180px;height:100px;object-fit:cover;border-radius:4px;display:block;"><b>${f.properties.title}</b><br>${f.properties.viewType === '360' ? '360° · ' : ''}${fmtDataBR(f.properties.date)}`, { direction: 'top', offset: [0, -10] })
+                    .on('click', () => abrirFotosSem('__foto__', i))
+                    .addTo(camadaFotosSem);
+            });
+            const n = document.getElementById('legFotosN'); if (n) n.textContent = fotosSemaforo.length;
+        }
         async function initMapaSemaforo() {
             const el = document.getElementById('mapaSemaforo');
             if (!el || typeof L === 'undefined') return;
@@ -3630,10 +3766,12 @@
                 d.innerHTML = `<div class="tit">Legenda · Escolas ribeirinhas</div>
                     <label><input type="checkbox" id="legAlto" checked><span class="dot" style="background:#ef4444;"></span>Risco alto <b id="legAltoN">–</b></label>
                     <label><input type="checkbox" id="legMedio" checked><span class="dot" style="background:#facc15;"></span>Risco médio <b id="legMedioN">–</b></label>
-                    <div class="item"><span class="dot" style="background:#ef4444; outline:2px solid #fff; outline-offset:1px; margin-left:20px;"></span>Prioridade (poço) <b id="legPrioN">–</b></div>`;
+                    <div class="item"><span class="dot" style="background:#ef4444; outline:2px solid #fff; outline-offset:1px; margin-left:20px;"></span>Prioridade (poço) <b id="legPrioN">–</b></div>
+                    <label style="border-top:1px solid rgba(255,255,255,0.1); margin-top:4px; padding-top:4px;"><input type="checkbox" id="legFotos"><span class="dot" style="background:#0f172a; border:2px solid #06b6d4; width:11px; height:11px;"></span>Fotos de campo (out/2023) <b id="legFotosN">–</b></label>`;
                 L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
                 d.querySelector('#legAlto').addEventListener('change', e => e.target.checked ? camadasSemaforo.alto.addTo(mapaSemaforo) : mapaSemaforo.removeLayer(camadasSemaforo.alto));
                 d.querySelector('#legMedio').addEventListener('change', e => e.target.checked ? camadasSemaforo.medio.addTo(mapaSemaforo) : mapaSemaforo.removeLayer(camadasSemaforo.medio));
+                d.querySelector('#legFotos').addEventListener('change', e => { if (!camadaFotosSem) return; e.target.checked ? camadaFotosSem.addTo(mapaSemaforo) : mapaSemaforo.removeLayer(camadaFotosSem); });
                 return d;
             };
             legenda.addTo(mapaSemaforo);
@@ -3654,6 +3792,13 @@
                     pocosSemaforo[ClassificacaoPocos.normalizar(row['ESCOLA (COORDENADA)'])] = row;
                 });
             } catch (e) { console.warn('Tabela de poços indisponível:', e); }
+
+            try {
+                const gf = await fetch('data.geojson?v=' + Date.now()).then(r => r.json());
+                fotosSemaforo = gf.features.filter(f => f.geometry && f.properties && f.properties.image360Url);
+                vincularFotosSemaforo();
+                montarCamadaFotosSem();
+            } catch (e) { console.warn('Fotos de campo indisponíveis:', e); }
 
             const cfg = (typeof COTA_CONFIG !== 'undefined' && COTA_CONFIG) ? COTA_CONFIG : (typeof COTA_PADRAO !== 'undefined' ? COTA_PADRAO : null);
             const nivel = cfg ? SemaforoEstiagem.calcularNivel(cfg) : null;
@@ -3697,6 +3842,7 @@
                     <b>Calha:</b> ${p.calha} · <b>Corpo hídrico:</b> ${p.corpo_hidrico} (${p.tipo_corpo_hidrico})<br>
                     <span style="color:${validado ? '#4ade80' : '#fbbf24'}">${validado ? '✔ Confirmado em campo por ' + p.validado_por + ' em ' + fmtDataBR(p.data_validacao) : '◷ Classificação proposta pelo endereço'}</span>
                 </div>`;
+            h += blocoFotosSem(p);
             const w = pocoSemaforo(p);
             if (w) {
                 const cw = w._cenario === 'Crítico' ? '#ef4444' : (w._cenario === 'Atenção' ? '#f59e0b' : '#22c55e');
@@ -3716,7 +3862,7 @@
                     <table>${linhas.map(l => `<tr class="${l.nivel === nivel ? 'atual' : ''}"><td style="white-space:nowrap"><span style="color:${C[l.nivel]}">●</span> <b>${l.nivel}</b><br><span style="color:#94a3b8">${l.gatilho}</span></td><td>${acoes[l.nivel]}</td></tr>`).join('')}</table>
                 </div>`;
             }
-            h += `<a class="btn" href="mapa.html" target="_blank">Ver no Web GIS com fotos 360° →</a></div>`;
+            h += `<a class="btn" href="mapa.html" target="_blank">Abrir no Web GIS completo →</a></div>`;
             return h;
         }
 
@@ -3775,6 +3921,24 @@
         });
     </script>
 
+    <!-- Visualizador de fotos de campo do semáforo -->
+    <div id="semFotoModal" role="dialog" aria-modal="true" aria-label="Fotos de campo">
+        <div class="sem-foto-box">
+            <div class="sem-foto-top">
+                <div><h4 id="semFotoTit">—</h4><div class="meta" id="semFotoMeta"></div></div>
+                <div class="sp"></div>
+                <span class="meta" id="semFotoCont"></span>
+                <button type="button" id="semFotoFechar" aria-label="Fechar">✕ Fechar</button>
+            </div>
+            <div class="sem-foto-area">
+                <div id="semFotoPano"></div>
+                <img id="semFotoImg" alt="" style="display:none;">
+                <button type="button" class="sem-foto-nav ant" id="semFotoAnt" aria-label="Foto anterior">‹</button>
+                <button type="button" class="sem-foto-nav prox" id="semFotoProx" aria-label="Próxima foto">›</button>
+            </div>
+            <div class="sem-foto-rod"><span id="semFotoDesc"></span><span style="margin-left:auto;">Levantamento de campo SEMED/DGTI · Setor de Geoprocessamento · <a href="mapa.html" target="_blank">abrir no Web GIS</a></span></div>
+        </div>
+    </div>
     <!-- Modal Flutuante Comparativo (Aba Flutuante) -->
     <div id="compareModal" class="modal-overlay" style="display: none;">
         <div class="modal-content">
